@@ -32,7 +32,11 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$REPO_ROOT/dist}"
-PRODUCT_VERSION="${PRODUCT_VERSION:-2.0.0}"
+# The version in web/package.json unless the release workflow passes the
+# tag; a leading "v" is accepted and dropped, so package names match what
+# install.sh and install.ps1 ask for.
+PRODUCT_VERSION="${PRODUCT_VERSION:-$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$REPO_ROOT/web/package.json")}"
+PRODUCT_VERSION="${PRODUCT_VERSION#v}"
 mkdir -p "$OUT_DIR"
 
 usage() {
@@ -83,6 +87,9 @@ build_portable_package() {
   # the runner (none, on a fresh one), which is why this failed with
   # "Cannot find module 'react'" and similar errors rather than an
   # actual build problem.
+  # SKIP_WEB_BUILD=1 reuses the frontend of an earlier run, for building
+  # several platforms in a row.
+  if [ "${SKIP_WEB_BUILD:-}" != "1" ]; then
   (cd "$REPO_ROOT/web" && npm ci)
   # Not redirected to /dev/null (deliberately) — a silent frontend build
   # failure here previously produced nothing more diagnosable than
@@ -90,9 +97,12 @@ build_portable_package() {
   (cd "$REPO_ROOT/web" && npm run build)
   rm -rf "$REPO_ROOT/internal/api/webapp"/*
   cp -r "$REPO_ROOT/web/dist"/* "$REPO_ROOT/internal/api/webapp/"
+  fi
 
   echo "==> Cross-compiling for $goos/$goarch"
-  (cd "$REPO_ROOT" && GOOS="$goos" GOARCH="$goarch" go build \
+  # CGO_ENABLED=0, as in the Dockerfile: a static binary that does not
+  # depend on the C library of the machine it was built on.
+  (cd "$REPO_ROOT" && CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build \
     -ldflags="-s -w -X github.com/pgarchihub/pgarchimigrator/internal/version.Version=v${PRODUCT_VERSION}" \
     -o "$pkg_dir/bin/$binary_name" \
     ./cmd/pgarchimigrator)

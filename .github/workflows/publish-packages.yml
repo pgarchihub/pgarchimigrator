@@ -1,0 +1,112 @@
+name: Publish Packages
+
+# Builds the portable packages that scripts/install.sh and install.ps1
+# download, and attaches them to the GitHub Release of the tag. Runs on
+# the same version tags as publish-image.yml. A manual run can add
+# packages to a release that has none.
+#
+# The packages are installed on Linux and Windows with the real install
+# scripts BEFORE anything is published: v1.0.0 to v2.1.0 had no packages
+# at all, and nothing noticed that the documented install command failed.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing git tag to build and attach packages for (v2.1.1 or later)"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build every platform
+        run: |
+          for platform in deploy/platforms/*.json; do
+            PRODUCT_VERSION="$TAG" ./scripts/build-artifact.sh portable "$platform"
+            export SKIP_WEB_BUILD=1
+          done
+          ./scripts/generate-checksums.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  install:
+    needs: build
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: Install with install.sh
+        if: runner.os != 'Windows'
+        run: |
+          export PGARCHIMIGRATOR_VERSION="$TAG" PGARCHIMIGRATOR_DOWNLOAD_BASE="file://$PWD/dist"
+          sh scripts/install.sh
+          root="$HOME/.local/share"
+          [ "$RUNNER_OS" = macOS ] && root="$HOME/Library/Application Support"
+          test "$("$root/ArchiOrbitLabs/Platforms/PostgreSQL/pgArchiMigrator/pgarchimigrator" version | head -n1)" = "$TAG"
+      - name: Install with install.ps1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $server = Start-Process python -ArgumentList "-m http.server 8099 --bind 127.0.0.1 --directory dist" -PassThru
+          Start-Sleep -Seconds 3
+          $env:PGARCHIMIGRATOR_VERSION = $env:TAG
+          $env:PGARCHIMIGRATOR_DOWNLOAD_BASE = "http://127.0.0.1:8099"
+          Get-Content scripts/install.ps1 -Raw -Encoding UTF8 | Invoke-Expression
+          Stop-Process -Id $server.Id
+          $got = & "$env:LOCALAPPDATA\ArchiOrbitLabs\Platforms\PostgreSQL\pgArchiMigrator\pgarchimigrator.exe" version | Select-Object -First 1
+          if ($got -ne $env:TAG) { throw "installed version is $got, expected $env:TAG" }
+
+  publish:
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to create the release and attach files
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: Attach the packages to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            notes="RELEASE_NOTES_$TAG.md"
+            if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+            gh release create "$TAG" dist/* --verify-tag --title "pgArchiMigrator $TAG" "$@"
+          fi

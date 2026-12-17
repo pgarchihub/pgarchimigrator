@@ -7,7 +7,12 @@
 #   curl -fsSL https://raw.githubusercontent.com/pgarchihub/pgarchimigrator/main/scripts/install.sh | sh
 #
 # Override the version (default: latest GitHub release):
-#   curl -fsSL .../install.sh | PGARCHIMIGRATOR_VERSION=v2.0.0 sh
+#   curl -fsSL .../install.sh | PGARCHIMIGRATOR_VERSION=v2.1.1 sh
+#
+# Download from somewhere other than GitHub, such as an internal mirror
+# (the directory must hold the packages and their checksums.sha256):
+#   curl -fsSL .../install.sh | PGARCHIMIGRATOR_VERSION=v2.1.1 \
+#     PGARCHIMIGRATOR_DOWNLOAD_BASE=https://mirror.example/pgarchimigrator sh
 #
 # What this does, in order:
 #   1. Detects OS/architecture and picks the matching portable package
@@ -15,21 +20,8 @@
 #   2. Downloads that package plus its checksums.sha256 from the
 #      matching GitHub Release.
 #   3. Verifies the download's SHA-256 against checksums.sha256 — this
-#      catches a corrupted or truncated download. It does NOT verify
-#      the Ed25519 artifact-descriptor signature (see cmd/pgarchisign)
-#      — that's a SEPARATE, stronger guarantee (the artifact was
-#      genuinely built and signed by this project, not just "whatever
-#      bytes happened to be at this URL"), deliberately left as an
-#      OPTIONAL manual step below rather than embedded here: verifying
-#      an Ed25519 signature from a POSIX sh script would mean either
-#      shelling out to a tool that isn't on every machine (a modern
-#      OpenSSL build) or bundling a signature-verification binary
-#      that itself has no signature to verify ITS OWN integrity against
-#      — a bootstrapping problem with no clean answer inside a single
-#      curl-then-run script. HTTPS transport integrity + a checksum
-#      check is the realistic, honest floor this format can offer;
-#      run `pgarchisign verify` yourself afterward (see the printed
-#      instructions at the end) for the stronger guarantee.
+#      catches a corrupted or truncated download. Releases are not
+#      signed yet, so this does not prove who built the package.
 #   4. Extracts the binary into this project's own standard install
 #      directory (matching internal/deploylayout's own
 #      DefaultEcosystemRoot() + ProductPathSegments exactly, so a
@@ -88,10 +80,11 @@ if [ -z "$VERSION" ]; then
 fi
 log "Installing pgArchiMigrator ${VERSION}"
 
+# Tags carry a leading "v", package names do not (see build-artifact.sh).
 archive_ext="tar.gz"
-pkg_name="pgarchimigrator-${VERSION}-${os_name}-${arch_name}"
+pkg_name="pgarchimigrator-${VERSION#v}-${os_name}-${arch_name}"
 archive_name="${pkg_name}.${archive_ext}"
-release_base="https://github.com/${REPO}/releases/download/${VERSION}"
+release_base="${PGARCHIMIGRATOR_DOWNLOAD_BASE:-https://github.com/${REPO}/releases/download/${VERSION}}"
 
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
@@ -138,15 +131,15 @@ mkdir -p "$install_dir"
 
 log "Extracting to ${install_dir}..."
 tar -xzf "$tmp_dir/$archive_name" -C "$tmp_dir"
-# build-artifact.sh's own portable-package layout places the binary at
-# the archive's own top level, named per deploy/platforms/*.json's
-# binaryName field ("pgarchimigrator" on linux/macos) — copy just the
-# binary itself into install_dir rather than the whole extracted tree,
-# so a re-run of this script doesn't accumulate old package metadata.
-find "$tmp_dir" -maxdepth 2 -type f -name "pgarchimigrator" -exec cp {} "$install_dir/pgarchimigrator" \;
-chmod +x "$install_dir/pgarchimigrator"
-
-[ -x "$install_dir/pgarchimigrator" ] || die "extraction succeeded but the pgarchimigrator binary wasn't found where expected — the portable package's own layout may have changed"
+# build-artifact.sh places the binary in the package's bin/ directory.
+# Copy just the binary, so a re-run doesn't accumulate old package
+# metadata; copy then rename, so an update also works while the old
+# version is running.
+extracted="$tmp_dir/$pkg_name/bin/pgarchimigrator"
+[ -f "$extracted" ] || die "the package does not contain bin/pgarchimigrator — please report this"
+cp "$extracted" "$install_dir/pgarchimigrator.new"
+chmod +x "$install_dir/pgarchimigrator.new"
+mv -f "$install_dir/pgarchimigrator.new" "$install_dir/pgarchimigrator"
 
 log ""
 log "pgArchiMigrator ${VERSION} installed to:"
@@ -154,13 +147,6 @@ log "  $install_dir/pgarchimigrator"
 log ""
 log "Add it to your PATH (this script never edits shell config files for you):"
 log "  export PATH=\"$install_dir:\$PATH\""
-log ""
-log "For the stronger integrity guarantee beyond the checksum check above"
-log "(that this artifact was genuinely built and signed by this project,"
-log "not just whatever bytes were at this URL), verify its Ed25519"
-log "artifact descriptor separately:"
-log "  curl -fsSL -o pgarchimigrator.descriptor.json $release_base/${archive_name}.descriptor.json"
-log "  pgarchisign verify --descriptor pgarchimigrator.descriptor.json --pubkey <the project's published public key>"
 log ""
 log "Get started:"
 log "  $install_dir/pgarchimigrator --help"

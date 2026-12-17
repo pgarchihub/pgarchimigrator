@@ -3,7 +3,7 @@
   "metadata": {
     "productId": "pgarchimigrator",
     "displayName": "pgArchiMigrator",
-    "productVersion": "2.0.0",
+    "productVersion": "2.1.1",
     "manifestVersion": "2.0.0",
     "compatibilityAliases": ["pgarchimigration"]
   },

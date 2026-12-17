@@ -1627,8 +1627,10 @@ func TestHandleIntrospectUpgradeSource_RequiresAdminRole(t *testing.T) {
 func TestHandleStartUpgrade_TablesField_CarriesOverToTheJob(t *testing.T) {
 	srv, users := newTestServerWithUpgrade(t)
 	body := map[string]any{
-		"sourceDsn": "postgresql://x/db",
-		"targetDsn": "postgresql://y/db",
+		// A closed local port fails at once; a made-up host name can take
+		// longer to fail than the wait below, depending on the network.
+		"sourceDsn": "postgresql://127.0.0.1:1/db",
+		"targetDsn": "postgresql://127.0.0.1:1/db",
 		"tables": []map[string]string{
 			{"schema": "public", "table": "orders"},
 			{"schema": "reporting", "table": "events"},
