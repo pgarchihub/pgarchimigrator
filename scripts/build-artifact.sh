@@ -32,11 +32,15 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$REPO_ROOT/dist}"
-# The version in web/package.json unless the release workflow passes the
-# tag; a leading "v" is accepted and dropped, so package names match what
-# install.sh and install.ps1 ask for.
-PRODUCT_VERSION="${PRODUCT_VERSION:-$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$REPO_ROOT/web/package.json")}"
+# The version in archi-product.json. The release workflow passes its tag,
+# which has to name the same version; a leading "v" is dropped.
+SOURCE_VERSION="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['metadata']['productVersion'])" "$REPO_ROOT/archi-product.json")"
+PRODUCT_VERSION="${PRODUCT_VERSION:-$SOURCE_VERSION}"
 PRODUCT_VERSION="${PRODUCT_VERSION#v}"
+if [ "$PRODUCT_VERSION" != "$SOURCE_VERSION" ]; then
+  echo "the tag says $PRODUCT_VERSION, archi-product.json says $SOURCE_VERSION" >&2
+  exit 1
+fi
 mkdir -p "$OUT_DIR"
 
 usage() {
@@ -109,7 +113,7 @@ build_portable_package() {
 
   echo "==> Assembling package contents"
   cp "$REPO_ROOT/deploy/manifests/pgarchimigrator.json" "$pkg_dir/manifest.json"
-  cp "$REPO_ROOT/internal/api/ecosystemmanifest/archi-product-manifest.yaml" "$pkg_dir/contracts/capabilities.yaml"
+  cp "$REPO_ROOT/archi-product.json" "$pkg_dir/contracts/archi-product.json"
   cp "$REPO_ROOT/LICENSE" "$pkg_dir/licenses/" 2>/dev/null || true
   echo "pgArchiMigrator — see licenses/ for third-party attributions once generate-sbom.* exists (deferred, see deploy/release-channels.json)" > "$pkg_dir/NOTICE"
 

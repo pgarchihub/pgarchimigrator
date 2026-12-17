@@ -26,7 +26,7 @@ const EnvelopeSpecVersion = "1.0"
 // both Envelope.Producer.ProductID and the product-name segment of
 // every EventType this package emits (see EventType's own doc comment
 // for the naming convention). Matches the productId this project's
-// Product Manifest (see archi-product-manifest.yaml at the repo root)
+// Product Manifest (see archi-product.json at the repo root)
 // registers under.
 const ProductID = "pgarchimigrator"
 
@@ -127,7 +127,7 @@ type Trace struct {
 // migration job. Follows AC-PF-003 Section 7.1's capability-vocabulary
 // dotted convention even though this is a resource type, not a
 // capability ID, for the same reasoning: lowercase, product-name-free,
-// hierarchical. See archi-product-manifest.yaml's own resourceTypes
+// hierarchical. See archi-product.json's own resourceTypes
 // entry, which this constant matches — this package and the manifest
 // must never drift apart on this value, so both this package and the
 // manifest deliberately reference the SAME idea, if not (today) the
@@ -140,7 +140,7 @@ const ResourceTypeMigrationJob = "migration.postgresql.job"
 // distinct resource from ResourceTypeMigrationJob above, matching that
 // package's own "separate Job, not shoehorned into state.Job" design
 // (see internal/engines/postgresql/upgrade's package doc comment). Also matches
-// archi-product-manifest.yaml's own resourceTypes entry for the
+// archi-product.json's own resourceTypes entry for the
 // migration.postgresql.database.upgrade capability — same "both must
 // reference the same idea" caution as ResourceTypeMigrationJob's own
 // doc comment already notes.

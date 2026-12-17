@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"time"
@@ -35,6 +36,9 @@ type startUpgradeRequest struct {
 	// dashboard's own checkbox picker always sends ONE or the other,
 	// never both).
 	Tables []upgrade.TableRef `json:"tables,omitempty"`
+	// Roles is "require" (the default), "create" or "skip"; see
+	// upgrade.RolePolicy.
+	Roles upgrade.RolePolicy `json:"roles,omitempty"`
 }
 
 // handleStartUpgrade creates an upgrade.Job and runs its Flow in the
@@ -67,6 +71,7 @@ func (s *Server) handleStartUpgrade(w http.ResponseWriter, r *http.Request) {
 		TargetConnectionRef:  req.TargetDSN,
 		SourceReplicationRef: req.SourceReplicationDSN,
 		Tables:               req.Tables,
+		Roles:                req.Roles,
 	}
 	if err := s.UpgradeStore.CreateJob(r.Context(), job); err != nil {
 		writeError(w, http.StatusInternalServerError, fmt.Errorf("failed to create upgrade job: %w", err))
@@ -108,7 +113,22 @@ func (s *Server) handleListUpgrades(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, fmt.Errorf("failed to list upgrade jobs: %w", err))
 		return
 	}
-	writeJSON(w, http.StatusOK, jobs)
+	shown := make([]*upgrade.Job, len(jobs))
+	for i, job := range jobs {
+		shown[i] = withoutPasswords(job)
+	}
+	writeJSON(w, http.StatusOK, shown)
+}
+
+// withoutPasswords returns a copy of job that may leave the server. The
+// stored connection strings hold the passwords of both databases, and every
+// viewer may read a job.
+func withoutPasswords(job *upgrade.Job) *upgrade.Job {
+	shown := *job
+	shown.SourceConnectionRef = upgrade.RedactDSN(job.SourceConnectionRef)
+	shown.TargetConnectionRef = upgrade.RedactDSN(job.TargetConnectionRef)
+	shown.SourceReplicationRef = upgrade.RedactDSN(job.SourceReplicationRef)
+	return &shown
 }
 
 // upgradeDetailResponse combines a Job with its own per-table progress
@@ -136,7 +156,7 @@ func (s *Server) handleGetUpgrade(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, fmt.Errorf("failed to list tables for upgrade job %s: %w", id, err))
 		return
 	}
-	writeJSON(w, http.StatusOK, upgradeDetailResponse{Job: job, Tables: tables})
+	writeJSON(w, http.StatusOK, upgradeDetailResponse{Job: withoutPasswords(job), Tables: tables})
 }
 
 // handleRetryUpgrade starts a NEW upgrade job using the SAME
@@ -243,6 +263,7 @@ func (s *Server) handleRetryUpgrade(w http.ResponseWriter, r *http.Request) {
 		TargetConnectionRef:  original.TargetConnectionRef,
 		SourceReplicationRef: replicationRef,
 		Tables:               original.Tables,
+		Roles:                original.Roles,
 	}
 	if err := s.UpgradeStore.CreateJob(r.Context(), job); err != nil {
 		writeError(w, http.StatusInternalServerError, fmt.Errorf("failed to create upgrade job: %w", err))
@@ -356,4 +377,77 @@ func (s *Server) handleIntrospectUpgradeSource(w http.ResponseWriter, r *http.Re
 	}
 
 	writeJSON(w, http.StatusOK, introspectSourceResponse{Schemas: schemas})
+}
+
+type cutoverRequest struct {
+	// Confirm has to be true: a cutover ends every session of the
+	// application and leaves the source read-only.
+	Confirm          bool `json:"confirm"`
+	SkipVerification bool `json:"skipVerification,omitempty"`
+	TimeoutSeconds   int  `json:"timeoutSeconds,omitempty"`
+}
+
+// handleCutoverUpgrade starts the cutover of a ready job and answers at
+// once; GET /api/upgrades/{id} shows how it goes.
+func (s *Server) handleCutoverUpgrade(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.upgradeForAction(w, r)
+	if !ok {
+		return
+	}
+	var req cutoverRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("invalid request body: %w", err))
+		return
+	}
+	if !req.Confirm {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("a cutover ends every session on the source database and leaves it read-only; send \"confirm\": true"))
+		return
+	}
+	if job.Phase != upgrade.PhaseReady && job.Phase != upgrade.PhaseCuttingOver {
+		writeError(w, http.StatusConflict, fmt.Errorf("a cutover needs a job that is %s; this one is %s", upgrade.PhaseReady, job.Phase))
+		return
+	}
+	flow := &upgrade.Flow{Store: s.UpgradeStore, ConnectionProvider: s.UpgradeConnections}
+	options := upgrade.CutoverOptions{SkipVerification: req.SkipVerification, Timeout: time.Duration(req.TimeoutSeconds) * time.Second}
+	go func() {
+		if err := flow.Cutover(context.Background(), job, options); err != nil {
+			log.Printf("cutover of upgrade job %s: %v", job.ID, err)
+		}
+	}()
+	writeJSON(w, http.StatusAccepted, map[string]string{
+		"id": job.ID, "status": "accepted", "statusUrl": fmt.Sprintf("/api/upgrades/%s", job.ID),
+	})
+}
+
+// handleAbortUpgrade gives a job up and removes its replication from the
+// source.
+func (s *Server) handleAbortUpgrade(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.upgradeForAction(w, r)
+	if !ok {
+		return
+	}
+	if job.Phase == upgrade.PhaseCutOver {
+		writeError(w, http.StatusConflict, fmt.Errorf("this migration is already cut over; there is nothing to abort"))
+		return
+	}
+	flow := &upgrade.Flow{Store: s.UpgradeStore, ConnectionProvider: s.UpgradeConnections}
+	if err := flow.Abort(r.Context(), job); err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, withoutPasswords(job))
+}
+
+func (s *Server) upgradeForAction(w http.ResponseWriter, r *http.Request) (*upgrade.Job, bool) {
+	if s.UpgradeStore == nil || s.UpgradeConnections == nil {
+		writeError(w, http.StatusServiceUnavailable, fmt.Errorf("database upgrade is not configured on this instance"))
+		return nil, false
+	}
+	id := r.PathValue("id")
+	job, err := s.UpgradeStore.GetJob(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, fmt.Errorf("upgrade job %s not found: %w", id, err))
+		return nil, false
+	}
+	return job, true
 }

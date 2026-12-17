@@ -446,8 +446,8 @@ func TestHandleManifest_PubliclyAccessible_NoCookieNeeded(t *testing.T) {
 		t.Fatalf("expected 200, got %d", rec.Code)
 	}
 	ct := rec.Header().Get("Content-Type")
-	if !strings.Contains(ct, "yaml") {
-		t.Errorf("expected a YAML content type, got %q", ct)
+	if !strings.Contains(ct, "json") {
+		t.Errorf("expected a JSON content type, got %q", ct)
 	}
 }
 
@@ -459,7 +459,7 @@ func TestHandleManifest_ContentMatchesProductID(t *testing.T) {
 	rec := doRequest(t, srv, http.MethodGet, "/api/v1/manifest", nil, nil)
 
 	body := rec.Body.String()
-	if !strings.Contains(body, "productId: pgarchimigrator") {
+	if !strings.Contains(body, `"productId": "pgarchimigrator"`) {
 		t.Errorf("expected the manifest to identify productId: pgarchimigrator, got: %s", body)
 	}
 	if !strings.Contains(body, "migration.postgresql.schema.migrate") {
@@ -1896,11 +1896,13 @@ func TestHandleRetryUpgrade_CreatesNewJobWithSameConnectionInfo(t *testing.T) {
 	// The real proof: fetch the new job and confirm its own connection
 	// info matches the original — read server-side, never resubmitted
 	// by the client.
-	detailRec := doRequest(t, srv, http.MethodGet, "/api/upgrades/"+retried["id"], nil, users.admin)
-	var detail map[string]any
-	_ = json.Unmarshal(detailRec.Body.Bytes(), &detail)
-	if detail["SourceConnectionRef"] != "postgresql://user:secret@nonexistent-host/db" {
-		t.Errorf("expected SourceConnectionRef to carry over from the original job, got %v", detail["SourceConnectionRef"])
+	// Read from the store: what the API shows has no password in it.
+	detail, err := srv.UpgradeStore.GetJob(context.Background(), retried["id"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.SourceConnectionRef != "postgresql://user:secret@nonexistent-host/db" {
+		t.Errorf("expected SourceConnectionRef to carry over from the original job, got %v", detail.SourceConnectionRef)
 	}
 }
 
@@ -2006,13 +2008,68 @@ func TestHandleRetryUpgrade_WithReplicationOverride_RebuildsSourceReplicationRef
 	var retried map[string]string
 	_ = json.Unmarshal(retryRec.Body.Bytes(), &retried)
 
-	detailRec := doRequest(t, srv, http.MethodGet, "/api/upgrades/"+retried["id"], nil, users.admin)
-	var detail map[string]any
-	_ = json.Unmarshal(detailRec.Body.Bytes(), &detail)
+	// Read from the store: what the API shows has no password in it.
+	detail, err := srv.UpgradeStore.GetJob(context.Background(), retried["id"])
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	got, _ := detail["SourceReplicationRef"].(string)
+	got := detail.SourceReplicationRef
 	want := "postgresql://user:secret@pg-logical:55432/db"
 	if got != want {
 		t.Errorf("expected SourceReplicationRef %q, got %q", want, got)
+	}
+}
+
+// Every viewer may read a job, so no answer may hold a database password.
+func TestUpgradeAnswers_NeverContainPasswords(t *testing.T) {
+	srv, users := newTestServerWithUpgrade(t)
+	job := &upgrade.Job{
+		Phase:                upgrade.PhaseReady,
+		SourceConnectionRef:  "postgresql://user:url-secret@old/db?sslmode=disable",
+		TargetConnectionRef:  "host=new user=u password='keyword secret' dbname=db",
+		SourceReplicationRef: "postgresql://user@inner/db?password=query-secret",
+	}
+	if err := srv.UpgradeStore.CreateJob(context.Background(), job); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/api/upgrades", "/api/upgrades/" + job.ID} {
+		rec := doRequest(t, srv, http.MethodGet, path, nil, users.viewer)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "old/db") {
+			t.Fatalf("%s: %d %s", path, rec.Code, rec.Body.String())
+		}
+		if strings.Contains(rec.Body.String(), "secret") {
+			t.Errorf("%s shows a password: %s", path, rec.Body.String())
+		}
+	}
+}
+
+func TestHandleCutoverUpgrade_RefusesWhatCannotOrMustNotStart(t *testing.T) {
+	srv, users := newTestServerWithUpgrade(t)
+	jobs := map[upgrade.Phase]string{}
+	for _, phase := range []upgrade.Phase{upgrade.PhaseReady, upgrade.PhaseSyncing, upgrade.PhaseCutOver} {
+		job := &upgrade.Job{Phase: phase, SourceConnectionRef: "postgresql://u@h/db", TargetConnectionRef: "postgresql://u@h/db"}
+		if err := srv.UpgradeStore.CreateJob(context.Background(), job); err != nil {
+			t.Fatal(err)
+		}
+		jobs[phase] = job.ID
+	}
+	confirm := map[string]any{"confirm": true}
+	for _, tc := range []struct {
+		path string
+		body any
+		user *http.Cookie
+		want int
+	}{
+		{jobs[upgrade.PhaseReady] + "/cutover", confirm, users.viewer, http.StatusForbidden},
+		{jobs[upgrade.PhaseReady] + "/cutover", map[string]any{}, users.admin, http.StatusBadRequest},
+		{jobs[upgrade.PhaseSyncing] + "/cutover", confirm, users.admin, http.StatusConflict},
+		{"unknown/cutover", confirm, users.admin, http.StatusNotFound},
+		{jobs[upgrade.PhaseCutOver] + "/abort", nil, users.admin, http.StatusConflict},
+		{jobs[upgrade.PhaseReady] + "/abort", nil, users.viewer, http.StatusForbidden},
+	} {
+		if rec := doRequest(t, srv, http.MethodPost, "/api/upgrades/"+tc.path, tc.body, tc.user); rec.Code != tc.want {
+			t.Errorf("%s %v: got %d, want %d: %s", tc.path, tc.body, rec.Code, tc.want, rec.Body.String())
+		}
 	}
 }

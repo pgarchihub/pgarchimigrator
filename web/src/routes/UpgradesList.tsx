@@ -9,13 +9,13 @@ import { Badge } from "../ui/Badge";
 
 function phaseTone(phase: UpgradePhase): "success" | "coral" | "amber" | "neutral" {
   if (phase === "FAILED" || phase === "ABORTED") return "coral";
-  if (phase === "READY") return "success";
-  if (phase === "VALIDATING") return "amber";
+  if (phase === "READY" || phase === "CUT_OVER") return "success";
+  if (phase === "VALIDATING" || phase === "CUTTING_OVER") return "amber";
   return "neutral";
 }
 
 function isTerminal(phase: UpgradePhase): boolean {
-  return phase === "READY" || phase === "FAILED" || phase === "ABORTED";
+  return ["READY", "CUT_OVER", "FAILED", "ABORTED"].includes(phase);
 }
 
 export default function UpgradesList() {

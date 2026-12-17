@@ -134,7 +134,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-ink-200 bg-white px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-1.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-petrol-500">
           <span className="font-mono text-sm font-semibold tracking-widest text-petrol-700">pgArchiMigrator</span>
-          <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-400">v2.0</span>
+          <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-400">v2.2</span>
         </Link>
 
         <div className="flex items-center gap-1 sm:gap-2">

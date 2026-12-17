@@ -1,0 +1,35 @@
+{
+  "productId": "pgarchimigrator",
+  "displayName": "pgArchiMigrator",
+  "ui": {
+    "nav": [
+      {
+        "label": "Zero-Downtime Migration",
+        "route": "/",
+        "icon": "layers"
+      },
+      {
+        "label": "Database Migration",
+        "route": "/upgrades",
+        "icon": "database",
+        "requiresRole": "operator"
+      },
+      {
+        "label": "Users",
+        "route": "/users",
+        "icon": "users",
+        "requiresRole": "admin"
+      }
+    ],
+    "routes": [
+      "/",
+      "/new",
+      "/migrations/:id",
+      "/upgrades",
+      "/upgrades/new",
+      "/upgrades/:id",
+      "/users",
+      "/help"
+    ]
+  }
+}

@@ -100,6 +100,13 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Install the PostgreSQL 18 client tools
+        # A database migration runs pg_dump and pg_restore of the target's version.
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+
       - name: Start test PostgreSQL instances (PG ${{ matrix.postgres-version }})
         # Reuses the exact same compose file used for local development
         # (see README.md) — deliberately not a hand-duplicated set of

@@ -90,7 +90,8 @@ services:
     # time; hardcoding a newer version here achieves that without
     # requiring two separate override variables just for this one
     # docker-compose file.
-    image: postgres:17
+    # The newest supported version: a migration to an older server is refused.
+    image: postgres:18
     environment:
       POSTGRES_USER: pgarchimigrator
       POSTGRES_PASSWORD: pgarchimigrator_dev_only

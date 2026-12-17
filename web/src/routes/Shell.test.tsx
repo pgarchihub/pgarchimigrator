@@ -107,10 +107,10 @@ describe("Shell accessibility", () => {
     expect(helpLink).toHaveAttribute("href", "/help");
   });
 
-  it("shows a v2.0 label next to the pgArchiMigrator title in the header", async () => {
+  it("shows a v2.2 label next to the pgArchiMigrator title in the header", async () => {
     renderShellWithRoutes();
     expect(await screen.findByText("pgArchiMigrator")).toBeInTheDocument();
-    expect(screen.getByText("v2.0")).toBeInTheDocument();
+    expect(screen.getByText("v2.2")).toBeInTheDocument();
   });
 
   // Direct regression test for the actual bug report: the logo wasn't

@@ -3,7 +3,7 @@
 
 image:
   repository: ghcr.io/pgarchihub/pgarchimigrator
-  tag: "v2.1.1" # image tags carry the "v" of the git tag
+  tag: "v2.2.0" # image tags carry the "v" of the git tag
   pullPolicy: IfNotPresent
 
 # IMPORTANT (TR-13): replicas is intentionally NOT exposed as a
@@ -64,7 +64,7 @@ resources:
 podAnnotations: {}
 podSecurityContext:
   runAsNonRoot: true
-  fsGroup: 65532 # matches distroless/static's built-in "nonroot" UID/GID
+  fsGroup: 65532 # the "nonroot" user of the image
 
 securityContext:
   allowPrivilegeEscalation: false

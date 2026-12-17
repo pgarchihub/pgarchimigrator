@@ -244,6 +244,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ sourceDsn }),
     }),
+  // Both answer at once or within seconds; the job itself shows how the
+  // cutover goes.
+  cutoverUpgrade: (id: string, skipVerification: boolean) =>
+    request<{ id: string }>(`/api/upgrades/${encodeURIComponent(id)}/cutover`, {
+      method: "POST",
+      body: JSON.stringify({ confirm: true, skipVerification }),
+    }),
+  abortUpgrade: (id: string) =>
+    request<UpgradeJob>(`/api/upgrades/${encodeURIComponent(id)}/abort`, { method: "POST" }),
   // retryUpgrade needs no body at all in the common case — the server
   // reads the original job's own already-stored connection info
   // (including the source/target passwords) and reuses it entirely

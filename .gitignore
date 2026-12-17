@@ -9,6 +9,9 @@ pgarchimigrator-auth.db-journal
 *.db-wal
 pgarchimigrator-audit.jsonl
 
+# What test-env.ps1 writes
+/.test-env/
+
 # Secrets / environment — PGARCHIMIGRATOR_DATABASE_URL and any other
 # credentials belong in the deployment environment (systemd unit,
 # Kubernetes Secret, .env loaded by a process manager), never in a

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -40,14 +41,7 @@ func CreatePublication(ctx context.Context, sourcePool *pgxpool.Pool, jobID stri
 	return nil
 }
 
-// DropPublication removes the publication created by CreatePublication
-// — used both by Rollback (see rollback.go) and, in the future, by
-// whatever eventually implements post-cutover cleanup once this
-// package's own scope extends that far (see the package doc comment's
-// "cutover is out of scope" note — cleanup after a cutover that this
-// package didn't perform is a separate concern this function doesn't
-// try to solve today, it only undoes what CreatePublication itself
-// did).
+// DropPublication removes the publication created by CreatePublication.
 func DropPublication(ctx context.Context, sourcePool *pgxpool.Pool, jobID string) error {
 	sql := fmt.Sprintf("DROP PUBLICATION IF EXISTS %s", quoteIdent(PublicationName(jobID)))
 	if _, err := sourcePool.Exec(ctx, sql); err != nil {
@@ -139,85 +133,72 @@ func querySubstates(ctx context.Context, targetPool *pgxpool.Pool, jobID string)
 	return states, rows.Err()
 }
 
-// TableSyncState is one table's replication progress, as PostgreSQL's
-// own pg_subscription_rel catalog reports it — see SyncProgress.
-type TableSyncState struct {
-	Ref   TableRef
-	Phase Phase // mapped from PostgreSQL's own srsubstate — see mapSubstate
-}
+// replicationFailureLimit is how many failed attempts of the target's own
+// workers stop the migration. PostgreSQL repeats a failed attempt forever
+// and writes the reason to the log of the target only.
+const replicationFailureLimit = 5
 
-// SyncProgress queries the target instance's pg_subscription_rel
-// catalog — PostgreSQL's own built-in record of per-table replication
-// progress for a subscription — and returns it translated into this
-// package's own Phase vocabulary (see mapSubstate). This is read-only
-// observation of state PostgreSQL is already tracking on its own; this
-// package drives nothing about the actual per-table copy progress,
-// only reports what PostgreSQL itself has already done.
-func SyncProgress(ctx context.Context, targetPool *pgxpool.Pool, jobID string) ([]TableSyncState, error) {
-	raw, err := querySubstates(ctx, targetPool, jobID)
+// replicationErrors returns an error once the target keeps failing to copy
+// or apply. Servers before 15 do not count failures.
+func replicationErrors(ctx context.Context, target *pgxpool.Pool, jobID string) error {
+	var failures int64
+	err := target.QueryRow(ctx, `
+		SELECT coalesce(sum(st.apply_error_count + st.sync_error_count), 0)::bigint
+		FROM pg_stat_subscription_stats st WHERE st.subname = $1`, SubscriptionName(jobID)).Scan(&failures)
 	if err != nil {
-		return nil, err
+		return ctx.Err()
 	}
-	states := make([]TableSyncState, len(raw))
-	for i, r := range raw {
-		states[i] = TableSyncState{Ref: r.Ref, Phase: mapSubstate(r.Substate)}
+	if failures >= replicationFailureLimit {
+		return fmt.Errorf("the target failed %d times to copy or apply changes; the log of the target server says why. A change to a table's structure on the source during the migration is the usual cause", failures)
 	}
-	return states, nil
+	return nil
 }
 
-// mapSubstate translates PostgreSQL's own single-character
-// pg_subscription_rel.srsubstate values (documented under "Subscription
-// Tables" in the PostgreSQL catalog reference) into this package's
-// Phase vocabulary:
-//
-//	'i' (initialize)        -> PhaseSchemaCreated: not yet started copying
-//	'd' (data is being copied) -> PhaseSyncing: initial bulk copy in progress
-//	's' (synchronized)      -> PhaseSyncing: initial copy done, catching up to the live stream
-//	'r' (ready)              -> PhaseSyncing: caught up, now streaming ongoing changes live
-//
-// Deliberately maps BOTH 's' and 'r' to PhaseSyncing rather than giving
-// 'r' its own Phase value — see AllTablesReady's own doc comment for
-// where "every table reached 'r'" actually gets acted on (moving the
-// whole JOB to PhaseValidating); a per-table Phase distinguishing 'r'
-// specifically isn't needed anywhere else in this package, and
-// inventing one would be state with no reader.
-func mapSubstate(substate string) Phase {
-	switch substate {
-	case "i":
-		return PhaseSchemaCreated
-	case "d", "s", "r":
-		return PhaseSyncing
-	default:
-		return PhaseSyncing // unrecognized/future PostgreSQL state — fail toward "still in progress," never toward a false PhaseReady
+func pauseSubscription(ctx context.Context, target *pgxpool.Pool, jobID string) error {
+	if _, err := target.Exec(ctx, "ALTER SUBSCRIPTION "+quoteIdent(SubscriptionName(jobID))+" DISABLE"); err != nil {
+		return fmt.Errorf("failed to pause replication: %w", err)
 	}
-}
-
-// AllTablesReady reports whether every table in refs has reached
-// PostgreSQL's own 'r' (ready/streaming) state — the signal this
-// package's flow (see flow.go) uses to decide it's safe to move the Job
-// from PhaseSyncing to PhaseValidating. Checks the raw 'r' value
-// (via querySubstates) rather than the translated Phase specifically
-// because 'r' needs to be distinguished from 's' here even though
-// mapSubstate deliberately collapses that distinction for every other
-// caller — see mapSubstate's own doc comment for why that collapse is
-// fine everywhere else but not here.
-func AllTablesReady(ctx context.Context, targetPool *pgxpool.Pool, jobID string, refs []TableRef) (bool, error) {
-	raw, err := querySubstates(ctx, targetPool, jobID)
-	if err != nil {
-		return false, err
-	}
-
-	ready := make(map[string]bool, len(raw))
-	for _, r := range raw {
-		if r.Substate == "r" {
-			ready[r.Ref.String()] = true
+	for {
+		var workers int
+		if err := target.QueryRow(ctx, `SELECT count(*) FROM pg_stat_subscription WHERE subname = $1 AND pid IS NOT NULL`,
+			SubscriptionName(jobID)).Scan(&workers); err != nil {
+			return fmt.Errorf("failed to pause replication: %w", err)
+		}
+		if workers == 0 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(200 * time.Millisecond):
 		}
 	}
+}
 
-	for _, ref := range refs {
-		if !ready[ref.String()] {
-			return false, nil
+func resumeSubscription(ctx context.Context, target *pgxpool.Pool, jobID string) error {
+	if _, err := target.Exec(ctx, "ALTER SUBSCRIPTION "+quoteIdent(SubscriptionName(jobID))+" ENABLE"); err != nil {
+		return fmt.Errorf("failed to resume replication: %w", err)
+	}
+	return nil
+}
+
+// releaseReplication removes the subscription, its slot and the
+// publication. It can be repeated, and works when the target can no longer
+// reach the source.
+func releaseReplication(ctx context.Context, c *connections, jobID string) error {
+	name := SubscriptionName(jobID)
+	if err := DropSubscription(ctx, c.target, jobID); err != nil {
+		for _, sql := range []string{" DISABLE", " SET (slot_name = NONE)"} {
+			if _, err := c.target.Exec(ctx, "ALTER SUBSCRIPTION "+quoteIdent(name)+sql); err != nil {
+				return fmt.Errorf("failed to drop subscription: %w", err)
+			}
+		}
+		if err := DropSubscription(ctx, c.target, jobID); err != nil {
+			return err
 		}
 	}
-	return true, nil
+	if _, err := c.source.Exec(ctx, `SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = $1`, name); err != nil {
+		return fmt.Errorf("failed to drop the replication slot: %w", err)
+	}
+	return DropPublication(ctx, c.source, jobID)
 }

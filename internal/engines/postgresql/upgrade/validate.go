@@ -3,12 +3,14 @@ package upgrade
 import (
 	"context"
 	"fmt"
+	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TableValidationResult is one table's validation outcome — see
-// ValidateTable.
+// TableValidationResult compares one table on both sides. Equal row counts
+// and checksums are strong evidence that the copy is right, not a proof.
 type TableValidationResult struct {
 	Ref            TableRef
 	SourceRowCount int64
@@ -18,67 +20,116 @@ type TableValidationResult struct {
 	Matched        bool
 }
 
-// ValidateTable compares row count AND a simple aggregate checksum
-// between the source and target instance for one table — the
-// cross-instance equivalent of internal/engines/postgresql/shadowflow's own validate step,
-// necessarily reimplemented rather than reused: internal/engines/postgresql/shadowflow's
-// validateChunkedChecksum takes a single *pgxpool.Pool and compares two
-// tables reachable through it (source and shadow table, same instance);
-// here source and target are two ENTIRELY SEPARATE PostgreSQL instances
-// with no single connection that could see both.
-//
-// Deliberately a SIMPLER checksum than internal/engines/postgresql/shadowflow's own
-// (a single whole-table aggregate rather than that package's chunked,
-// primary-key-ordered range comparison) — a known, accepted
-// limitation for this first version: a single unchunked aggregate
-// query is straightforward and catches real data mismatches, but scales
-// less gracefully to very large tables (one long-running query per
-// table, rather than resumable, boundable chunks) and — unlike
-// internal/engines/postgresql/shadowflow's own chunked approach — can't narrow a mismatch
-// down to which specific ROWS differ, only that the table as a whole
-// doesn't match. Bringing internal/engines/postgresql/shadowflow's own chunked technique
-// here, generalized to two separate connections, is a reasonable
-// follow-up once this package's core flow is otherwise working
-// end to end.
+type fingerprint struct {
+	rows, checksum int64
+}
+
+// ValidateTable reads the table on both sides once. Both pools have to use
+// the same text formats; see openPool.
 func ValidateTable(ctx context.Context, sourcePool, targetPool *pgxpool.Pool, ref TableRef) (TableValidationResult, error) {
 	result := TableValidationResult{Ref: ref}
-
-	sourceCount, sourceChecksum, err := countAndChecksum(ctx, sourcePool, ref)
+	source, err := countAndChecksum(ctx, sourcePool, ref)
 	if err != nil {
 		return result, fmt.Errorf("failed to validate %s on source: %w", ref, err)
 	}
-	targetCount, targetChecksum, err := countAndChecksum(ctx, targetPool, ref)
+	target, err := countAndChecksum(ctx, targetPool, ref)
 	if err != nil {
 		return result, fmt.Errorf("failed to validate %s on target: %w", ref, err)
 	}
-
-	result.SourceRowCount = sourceCount
-	result.TargetRowCount = targetCount
-	result.SourceChecksum = sourceChecksum
-	result.TargetChecksum = targetChecksum
-	result.Matched = sourceCount == targetCount && sourceChecksum == targetChecksum
+	result.SourceRowCount, result.SourceChecksum = source.rows, source.checksum
+	result.TargetRowCount, result.TargetChecksum = target.rows, target.checksum
+	result.Matched = source == target
 	return result, nil
 }
 
-// countAndChecksum computes a row count and a simple order-independent
-// aggregate checksum for one table on one instance —
-// sum(hashtext(row::text)) cast through a bigint aggregate. Using the
-// whole row (::text of the record itself) rather than naming individual
-// columns means this automatically covers every column without this
-// package needing its own column enumeration here (Introspect/
-// CreateTableOnTarget already did that work when the table was
-// created) — the trade-off is that this is sensitive to column ORDER
-// matching between source and target, which CreateTableOnTarget already
-// guarantees by construction (it creates target columns in the exact
-// order internal/engines/postgresql/catalog.ListColumns returned them from source).
-func countAndChecksum(ctx context.Context, pool *pgxpool.Pool, ref TableRef) (count int64, checksum int64, err error) {
-	sql := fmt.Sprintf(
-		`SELECT count(*), coalesce(sum(hashtext(t::text)), 0) FROM %s.%s t`,
-		quoteIdent(ref.SchemaName), quoteIdent(ref.TableName),
-	)
-	row := pool.QueryRow(ctx, sql)
-	if err := row.Scan(&count, &checksum); err != nil {
-		return 0, 0, err
+// countAndChecksum does not depend on the order of the rows. ONLY leaves
+// out the rows of inheriting tables, which are compared on their own.
+func countAndChecksum(ctx context.Context, pool *pgxpool.Pool, ref TableRef) (fingerprint, error) {
+	var f fingerprint
+	err := pool.QueryRow(ctx, fmt.Sprintf(
+		`SELECT count(*), coalesce(sum(hashtext(t::text)), 0)::bigint FROM ONLY %s t`, ref.quoted(),
+	)).Scan(&f.rows, &f.checksum)
+	return f, err
+}
+
+type comparison int
+
+const (
+	tableMatches comparison = iota
+	tableDiffers
+	tableMoving // changed on the source during every attempt
+)
+
+// compareLive compares a table while the application goes on writing to
+// the source. One difference proves nothing then: the target may be a
+// moment behind. Only a table that stood still and still differs is wrong.
+func compareLive(ctx context.Context, c *connections, jobID string, ref TableRef) (comparison, error) {
+	const attempts = 3
+	stoodStill := 0
+	for attempt := 0; attempt < attempts; attempt++ {
+		before, err := countAndChecksum(ctx, c.source, ref)
+		if err != nil {
+			return tableDiffers, err
+		}
+		if err := waitForReplay(ctx, c, jobID, 5*time.Minute); err != nil {
+			return tableDiffers, err
+		}
+		target, err := countAndChecksum(ctx, c.target, ref)
+		if err != nil {
+			return tableDiffers, err
+		}
+		if target == before {
+			return tableMatches, nil
+		}
+		after, err := countAndChecksum(ctx, c.source, ref)
+		if err != nil {
+			return tableDiffers, err
+		}
+		if target == after {
+			return tableMatches, nil
+		}
+		if before == after {
+			stoodStill++
+		}
 	}
-	return count, checksum, nil
+	if stoodStill == attempts {
+		return tableDiffers, nil
+	}
+	return tableMoving, nil
+}
+
+// compareAll compares every table once, several at a time, and returns the
+// names of those that differ. Nothing may write to the source meanwhile.
+func compareAll(ctx context.Context, c *connections, refs []TableRef) ([]string, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make([]TableValidationResult, len(refs))
+	errs := make([]error, len(refs))
+	slots := make(chan struct{}, 4)
+	var wg sync.WaitGroup
+	for i, ref := range refs {
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			if errs[i] = ctx.Err(); errs[i] != nil {
+				return
+			}
+			if results[i], errs[i] = ValidateTable(ctx, c.source, c.target, ref); errs[i] != nil {
+				cancel()
+			}
+		}()
+	}
+	wg.Wait()
+	var differing []string
+	var firstErr error
+	for i := range refs {
+		if errs[i] != nil && (firstErr == nil || firstErr == context.Canceled) {
+			firstErr = errs[i]
+		}
+		if errs[i] == nil && !results[i].Matched {
+			differing = append(differing, refs[i].String())
+		}
+	}
+	return differing, firstErr
 }

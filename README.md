@@ -1,7 +1,7 @@
 # pgArchiMigrator
 
 [![CI](https://github.com/pgarchihub/pgarchimigrator/actions/workflows/ci.yml/badge.svg)](https://github.com/pgarchihub/pgarchimigrator/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-v2.1.1-blue)
+![Version](https://img.shields.io/badge/version-v2.2.0-blue)
 ![Edition](https://img.shields.io/badge/edition-Community-2f7d73)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-12--18-blue)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/pgarchihub/pgarchimigrator/blob/main/LICENSE)
@@ -61,8 +61,8 @@ left a backward-compatible view under the old name.
 
 **Database migration detail** — a completed whole-database move: every
 in-scope table synced and verified via PostgreSQL's own native logical
-replication. Cutover stays a separate, deliberate step you take
-yourself.
+replication. The target then follows the source until you decide to cut
+over.
 
 ![Database migration detail](docs/images/pgArchiMigrator_03_Database_Migration_Detail.png)
 
@@ -120,6 +120,12 @@ below.
 - **Dry-run previews** — strategy + the exact SQL that would run +
   read-only pre-flight warnings, no database writes
   (`internal/engines/postgresql/preview`).
+- **Whole databases to a new PostgreSQL version** — tables with their
+  rows, sequences, indexes, foreign keys, triggers, views, functions and
+  types. The application keeps working until the cutover, which stops
+  writes, compares every row, sets the sequences and hands over; if a
+  step fails, the source takes writes again. See
+  [Moving a database](docs/DATABASE_MIGRATION.md).
 - **Role-based auth and a full audit log** — every migration records
   who ran it (`internal/auth`, `internal/auditlog`).
 - **A rollback window, not just a rollback button** — `SHADOW_TABLE`

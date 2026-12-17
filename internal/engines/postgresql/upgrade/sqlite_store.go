@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS upgrade_jobs (
 	target_connection_ref TEXT NOT NULL,
 	source_replication_ref TEXT NOT NULL DEFAULT '',
 	tables_json           TEXT NOT NULL DEFAULT '',
+	roles                 TEXT NOT NULL DEFAULT '',
+	notes_json            TEXT NOT NULL DEFAULT '',
 	last_error            TEXT NOT NULL DEFAULT '',
 	created_at            TEXT NOT NULL,
 	updated_at            TEXT NOT NULL,
@@ -142,6 +144,8 @@ func migrateSchema(db *sql.DB) error {
 	}{
 		{"source_replication_ref", "TEXT NOT NULL DEFAULT ''"},
 		{"tables_json", "TEXT NOT NULL DEFAULT ''"},
+		{"roles", "TEXT NOT NULL DEFAULT ''"},
+		{"notes_json", "TEXT NOT NULL DEFAULT ''"},
 	}
 
 	for _, col := range addedColumns {
@@ -212,12 +216,16 @@ func (s *SQLiteStore) CreateJob(ctx context.Context, job *Job) error {
 	if err != nil {
 		return fmt.Errorf("failed to encode job.Tables: %w", err)
 	}
+	notesJSON, err := json.Marshal(job.Notes)
+	if err != nil {
+		return fmt.Errorf("failed to encode job.Notes: %w", err)
+	}
 
 	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO upgrade_jobs (id, phase, schemas, source_connection_ref, target_connection_ref, source_replication_ref, tables_json, last_error, created_at, updated_at, tables_total, tables_synced, tables_verified)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO upgrade_jobs (id, phase, schemas, source_connection_ref, target_connection_ref, source_replication_ref, tables_json, roles, notes_json, last_error, created_at, updated_at, tables_total, tables_synced, tables_verified)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		job.ID, string(job.Phase), strings.Join(job.Schemas, ","), job.SourceConnectionRef, job.TargetConnectionRef,
-		job.SourceReplicationRef, string(tablesJSON), job.LastError, job.CreatedAt.Format(timeLayout), job.UpdatedAt.Format(timeLayout),
+		job.SourceReplicationRef, string(tablesJSON), string(job.Roles), string(notesJSON), job.LastError, job.CreatedAt.Format(timeLayout), job.UpdatedAt.Format(timeLayout),
 		job.TablesTotal, job.TablesSynced, job.TablesVerified,
 	)
 	if err != nil {
@@ -228,14 +236,14 @@ func (s *SQLiteStore) CreateJob(ctx context.Context, job *Job) error {
 
 func (s *SQLiteStore) GetJob(ctx context.Context, jobID string) (*Job, error) {
 	row := s.db.QueryRowContext(ctx,
-		`SELECT id, phase, schemas, source_connection_ref, target_connection_ref, source_replication_ref, tables_json, last_error, created_at, updated_at, tables_total, tables_synced, tables_verified
+		`SELECT id, phase, schemas, source_connection_ref, target_connection_ref, source_replication_ref, tables_json, roles, notes_json, last_error, created_at, updated_at, tables_total, tables_synced, tables_verified
 		 FROM upgrade_jobs WHERE id = ?`, jobID)
 	return scanJob(row)
 }
 
 func (s *SQLiteStore) ListJobs(ctx context.Context) ([]*Job, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, phase, schemas, source_connection_ref, target_connection_ref, source_replication_ref, tables_json, last_error, created_at, updated_at, tables_total, tables_synced, tables_verified
+		`SELECT id, phase, schemas, source_connection_ref, target_connection_ref, source_replication_ref, tables_json, roles, notes_json, last_error, created_at, updated_at, tables_total, tables_synced, tables_verified
 		 FROM upgrade_jobs ORDER BY created_at`)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list upgrade jobs: %w", err)
@@ -289,6 +297,23 @@ func (s *SQLiteStore) UpdateJobProgress(ctx context.Context, jobID string, table
 	)
 	if err != nil {
 		return fmt.Errorf("failed to update upgrade job progress: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// UpdateJobNotes replaces the notes of a job.
+func (s *SQLiteStore) UpdateJobNotes(ctx context.Context, jobID string, notes []string) error {
+	encoded, err := json.Marshal(notes)
+	if err != nil {
+		return fmt.Errorf("failed to encode upgrade job notes: %w", err)
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE upgrade_jobs SET notes_json = ?, updated_at = ? WHERE id = ?`,
+		string(encoded), time.Now().UTC().Format(timeLayout), jobID)
+	if err != nil {
+		return fmt.Errorf("failed to update upgrade job notes: %w", err)
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
@@ -383,8 +408,8 @@ type rowScanner interface {
 
 func scanJob(row rowScanner) (*Job, error) {
 	var j Job
-	var phase, schemasRaw, tablesJSON, createdAt, updatedAt string
-	if err := row.Scan(&j.ID, &phase, &schemasRaw, &j.SourceConnectionRef, &j.TargetConnectionRef, &j.SourceReplicationRef, &tablesJSON, &j.LastError,
+	var phase, schemasRaw, tablesJSON, roles, notesJSON, createdAt, updatedAt string
+	if err := row.Scan(&j.ID, &phase, &schemasRaw, &j.SourceConnectionRef, &j.TargetConnectionRef, &j.SourceReplicationRef, &tablesJSON, &roles, &notesJSON, &j.LastError,
 		&createdAt, &updatedAt, &j.TablesTotal, &j.TablesSynced, &j.TablesVerified); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -392,6 +417,12 @@ func scanJob(row rowScanner) (*Job, error) {
 		return nil, fmt.Errorf("failed to scan upgrade job: %w", err)
 	}
 	j.Phase = Phase(phase)
+	j.Roles = RolePolicy(roles)
+	if notesJSON != "" {
+		if err := json.Unmarshal([]byte(notesJSON), &j.Notes); err != nil {
+			return nil, fmt.Errorf("failed to decode notes_json: %w", err)
+		}
+	}
 	if schemasRaw != "" {
 		j.Schemas = strings.Split(schemasRaw, ",")
 	}

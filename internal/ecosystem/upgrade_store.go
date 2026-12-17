@@ -81,6 +81,9 @@ func (s *UpgradeStore) publishForPhaseTransition(ctx context.Context, jobID stri
 		return
 	}
 
+	if phase == upgrade.PhaseReady && lastError != "" {
+		return // a cutover that was undone; the job was already reported as completed
+	}
 	switch phase {
 	case upgrade.PhaseReady:
 		s.publishForJob(ctx, job, EventTypeUpgradeCompleted, lastError)

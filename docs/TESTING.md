@@ -143,7 +143,7 @@ docker compose -f deploy/docker-compose.dev.yml down -v
 | Package | Test Count | Coverage |
 |---|---|---|
 | `internal/engines/postgresql/shadowflow` | 30 | Shadow-table sync within a single instance |
-| `internal/engines/postgresql/upgrade` | 9 | Full flow **across two separate** PostgreSQL instances (`pg-logical` ↔ `pg-upgrade-target`) |
+| `internal/engines/postgresql/upgrade` | see `complete_integration_test.go` | A complete database **across two separate** PostgreSQL instances (`pg-logical` ↔ `pg-upgrade-target`), cutover while an application writes, undone cutover, abort. Needs `pg_dump` 18 |
 
 `internal/engines/postgresql/upgrade`'s integration tests are especially important, since
 this package uses **real** native PostgreSQL logical replication —
@@ -208,7 +208,10 @@ kind of manual testing (listed in Section 6.4).
 ### 6.1. Environment Setup
 
 ```bash
-# Source (PG 16, port 55432) and target (PG 17, port 55434) instances
+# On Windows `.\test-env.ps1` does all of this with PostgreSQL 14 and
+# sample data.
+
+# Source (PG 16, port 55432) and target (PG 18, port 55434) instances
 docker compose -f deploy/docker-compose.dev.yml up -d pg-logical pg-upgrade-target
 
 # Admin user
@@ -345,26 +348,29 @@ INSERT INTO test_orders (id, customer_id, amount) SELECT g, (g % 20) + 1, (g * 1
 6. Click **Start database migration**, confirm it navigates to the
    detail page
 7. Watch the phases: `INTROSPECTING` → `SCHEMA_CREATED` → `SYNCING` →
-   `VALIDATING` → `READY`
+   `FINISHING_SCHEMA` → `VALIDATING` → `READY`
 8. Once `READY`: confirm `Tables verified: 1/1`, and `Rows synced: 200`
    on the table's own row
 9. Verify the data on the target:
    ```bash
    docker compose -f deploy/docker-compose.dev.yml exec pg-upgrade-target psql -U pgarchimigrator -d pgarchimigrator_test -c "SELECT count(*) FROM customers;"
    ```
-10. **Retry test (review panel)**: start a database migration
+10. **Cutover**: click **Cut over…**, read the review and confirm. The job
+    ends in `CUT_OVER`; an `INSERT` on the source now fails with *"cannot
+    execute INSERT in a read-only transaction"* and works on the target.
+11. **Retry test (review panel)**: start a database migration
     **without** filling in the `Advanced` field (Source Host
     `localhost`, Port `55432`) — confirm it reaches `FAILED` during the
     `SYNCING` phase with a `CREATE SUBSCRIPTION` connection error, and
     that the error message now includes this hint: *"this usually
     means the TARGET instance's own PostgreSQL server can't reach the
     source..."*
-11. Click **"Retry this database migration"** — confirm a "Review
+12. Click **"Retry this database migration"** — confirm a "Review
     before retrying" panel opens **before the API is called** (showing
     Source/Target host/username/database, with **the password never
     shown anywhere**), and confirm you see the *"No replication address
     override on file"* warning
-12. Enter `pg-logical` in the panel's **"Replication host"** field,
+13. Enter `pg-logical` in the panel's **"Replication host"** field,
     click **"Confirm retry"** — confirm it starts with a new job ID and
     reaches `READY` this time
 
@@ -397,8 +403,8 @@ indispensable.
 - **Dev/test data provisioning** — deliberately removed from the
   roadmap (see the internal architecture notes), so there is no test
   coverage for this area at all.
-- **Real PostgreSQL version-upgrade compatibility checks** — not built
-  yet (planned as a separate future initiative).
+- **Behaviour differences between PostgreSQL versions** (a query plan or
+  function that works differently) — not checked by a database migration.
 - **Schema/table checkbox picker (Priority 3)** — was not yet
   implemented at the time this note was originally written; it has
   since been built (see Section 6.3's own scenario) — kept here as a
