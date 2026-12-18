@@ -71,14 +71,14 @@ export function ConnectionFieldsInput({
         />
       </div>
       <div className="col-span-2 sm:col-span-1">
-        <label htmlFor={`${idPrefix}-sslmode`} className="mb-1 block text-sm font-medium text-ink-700">
+        <label htmlFor={`${idPrefix}-sslmode`} className="mb-1 block text-sm font-medium text-neutral-700">
           SSL mode
         </label>
         <select
           id={`${idPrefix}-sslmode`}
           value={value.sslMode}
           onChange={(e) => set("sslMode", e.target.value as SslMode)}
-          className="w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-petrol-500 focus:outline-none focus:ring-1 focus:ring-petrol-500"
+          className="w-full rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-sm text-neutral-800 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
         >
           <option value="prefer">Prefer (default — works with or without TLS)</option>
           <option value="require">Require (managed/cloud databases usually need this)</option>

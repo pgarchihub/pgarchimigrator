@@ -18,7 +18,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-ink-400">
+      <div className="flex min-h-screen items-center justify-center text-sm text-neutral-400">
         Loading…
       </div>
     );
@@ -39,7 +39,7 @@ function AppRoutes() {
   // first-run wizard should avoid.
   if (setupRequired === null || status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-ink-400">
+      <div className="flex min-h-screen items-center justify-center text-sm text-neutral-400">
         Loading…
       </div>
     );

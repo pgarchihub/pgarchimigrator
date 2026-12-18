@@ -153,8 +153,8 @@ export default function NewUpgrade() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-lg font-medium text-ink-800">Start a database migration</h1>
-        <p className="text-sm text-ink-500">
+        <h1 className="text-lg font-medium text-neutral-800">Start a database migration</h1>
+        <p className="text-sm text-neutral-500">
           Checks both servers, moves the schema, copies every row and compares it, and keeps the
           target in sync while your application goes on working. You decide when to cut over.
           Works equally well for moving to a new PostgreSQL
@@ -176,8 +176,8 @@ export default function NewUpgrade() {
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-ink-700">Choose schemas and tables</p>
-                <p className="text-xs text-ink-400">
+                <p className="text-sm font-medium text-neutral-700">Choose schemas and tables</p>
+                <p className="text-xs text-neutral-400">
                   Connects to the source above and lists what's actually there — no need to know
                   table names by heart.
                 </p>
@@ -193,14 +193,14 @@ export default function NewUpgrade() {
             </div>
 
             {!isConnectionFieldsComplete(source) && (
-              <p className="text-xs text-ink-400">Fill in the Source connection details above first.</p>
+              <p className="text-xs text-neutral-400">Fill in the Source connection details above first.</p>
             )}
 
-            {introspectError && <p className="text-sm text-coral-600">{introspectError}</p>}
+            {introspectError && <p className="text-sm text-danger-600">{introspectError}</p>}
 
             {introspectedSchemas && (
               <>
-                <p className="text-xs text-ink-500">
+                <p className="text-xs text-neutral-500">
                   {selectedTables.size} of {totalTableCount} tables selected.
                 </p>
                 <div className="max-h-96 overflow-y-auto">
@@ -222,7 +222,7 @@ export default function NewUpgrade() {
                   value={schemasRaw}
                   onChange={(e) => setSchemasRaw(e.target.value)}
                 />
-                <p className="-mt-2 text-xs text-ink-400">
+                <p className="-mt-2 text-xs text-neutral-400">
                   Comma-separated. Leave empty to include every schema on the source instance.
                 </p>
               </>
@@ -235,14 +235,14 @@ export default function NewUpgrade() {
         <CardHeader>Target — the instance data is written TO</CardHeader>
         <CardBody>
           <ConnectionFieldsInput idPrefix="target" value={target} onChange={setTarget} />
-          <p className="mt-2 text-xs text-ink-400">
+          <p className="mt-2 text-xs text-neutral-400">
             Must already exist and be reachable — this tool does not provision a new instance for
             you.
           </p>
 
-          <div className="mt-4 border-t border-ink-100 pt-4">
+          <div className="mt-4 border-t border-neutral-100 pt-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-neutral-500">
                 Optional check: see what already exists on the target before starting.
               </p>
               <Button
@@ -254,19 +254,19 @@ export default function NewUpgrade() {
                 {targetIntrospecting ? "Checking…" : "View existing schemas & tables"}
               </Button>
             </div>
-            {targetIntrospectError && <p className="mt-2 text-sm text-coral-600">{targetIntrospectError}</p>}
+            {targetIntrospectError && <p className="mt-2 text-sm text-danger-600">{targetIntrospectError}</p>}
             {targetIntrospected && (
-              <div className="mt-3 max-h-60 overflow-y-auto rounded-lg border border-ink-100 p-3 text-sm">
+              <div className="mt-3 max-h-60 overflow-y-auto rounded-lg border border-neutral-100 p-3 text-sm">
                 {targetIntrospected.length === 0 && (
-                  <p className="text-ink-400">No schemas found — the target looks empty.</p>
+                  <p className="text-neutral-400">No schemas found — the target looks empty.</p>
                 )}
                 {targetIntrospected.map((schema) => (
                   <div key={schema.name} className="mb-2 last:mb-0">
-                    <p className="font-medium text-ink-700">{schema.name}</p>
+                    <p className="font-medium text-neutral-700">{schema.name}</p>
                     {schema.tables.length === 0 ? (
-                      <p className="ml-3 text-xs text-ink-400">(no tables)</p>
+                      <p className="ml-3 text-xs text-neutral-400">(no tables)</p>
                     ) : (
-                      <ul className="ml-3 list-disc text-xs text-ink-500">
+                      <ul className="ml-3 list-disc text-xs text-neutral-500">
                         {schema.tables.map((t) => (
                           <li key={t}>{t}</li>
                         ))}
@@ -287,7 +287,7 @@ export default function NewUpgrade() {
               <button
                 type="button"
                 onClick={() => setShowReplicationOverride((v) => !v)}
-                className="text-xs font-medium text-petrol-700 hover:text-petrol-800"
+                className="text-xs font-medium text-primary-700 hover:text-primary-800"
               >
                 {showReplicationOverride ? "− Hide advanced option" : "+ Advanced: different replication address?"}
               </button>
@@ -312,7 +312,7 @@ export default function NewUpgrade() {
                       onChange={(e) => setReplicationPort(e.target.value)}
                     />
                   </div>
-                  <p className="col-span-2 text-xs text-ink-400">
+                  <p className="col-span-2 text-xs text-neutral-400">
                     Only needed if the TARGET instance's own PostgreSQL server can't reach the
                     source using the Source host above — for example, in a local Docker Compose
                     setup, this app might reach the source via a host-mapped port (
@@ -327,14 +327,14 @@ export default function NewUpgrade() {
             </div>
 
             <div>
-              <label htmlFor="field-roles" className="mb-1 block text-xs font-medium text-ink-600">
+              <label htmlFor="field-roles" className="mb-1 block text-xs font-medium text-neutral-600">
                 Owners and permissions
               </label>
               <select
                 id="field-roles"
                 value={roles}
                 onChange={(e) => setRoles(e.target.value as RolePolicy)}
-                className="w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800"
+                className="w-full rounded-lg border border-neutral-400 bg-surface px-3 py-2 text-sm text-neutral-800"
               >
                 <option value="require">Stop if the target lacks a role (nothing is changed)</option>
                 <option value="create">Copy missing roles to the target, passwords included</option>
@@ -342,8 +342,8 @@ export default function NewUpgrade() {
               </select>
             </div>
 
-            {nothingSelected && <p className="text-sm text-coral-600">Select at least one table.</p>}
-            {error && <p className="text-sm text-coral-600">{error}</p>}
+            {nothingSelected && <p className="text-sm text-danger-600">Select at least one table.</p>}
+            {error && <p className="text-sm text-danger-600">{error}</p>}
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="submit" disabled={submitting || !canSubmit}>

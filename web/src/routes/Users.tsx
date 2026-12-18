@@ -90,24 +90,24 @@ export default function Users() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-lg font-medium text-ink-800">Users</h1>
-        <p className="text-sm text-ink-500">Everyone in your organization, and what they can do.</p>
+        <h1 className="text-lg font-medium text-neutral-800">Users</h1>
+        <p className="text-sm text-neutral-500">Everyone in your organization, and what they can do.</p>
       </div>
 
       {error && (
-        <Card className="border-coral-200 bg-coral-50">
-          <div className="px-5 py-4 text-sm text-coral-600">{error}</div>
+        <Card className="border-danger-200 bg-danger-50">
+          <div className="px-5 py-4 text-sm text-danger-600">{error}</div>
         </Card>
       )}
 
-      {loading && !users && <p className="text-sm text-ink-500">Loading users…</p>}
+      {loading && !users && <p className="text-sm text-neutral-500">Loading users…</p>}
 
       {users && (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table aria-label="Users" className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ink-100 bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-400">
+                <tr className="border-b border-neutral-100 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-400">
                   <th className="px-5 py-3 font-medium">Email</th>
                   <th className="px-5 py-3 font-medium">Role</th>
                   <th className="px-5 py-3 font-medium"></th>
@@ -115,10 +115,10 @@ export default function Users() {
               </thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-b border-ink-50 last:border-0">
-                    <td className="whitespace-nowrap px-5 py-3 text-ink-800">
+                  <tr key={u.id} className="border-b border-neutral-50 last:border-0">
+                    <td className="whitespace-nowrap px-5 py-3 text-neutral-800">
                       {u.email}
-                      {u.id === currentUser?.id && <span className="ml-2 text-xs text-ink-400">(you)</span>}
+                      {u.id === currentUser?.id && <span className="ml-2 text-xs text-neutral-400">(you)</span>}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">
                       {u.id === currentUser?.id ? (
@@ -135,7 +135,7 @@ export default function Users() {
                           onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
                           disabled={updatingRoleId === u.id}
                           aria-label={`Role for ${u.email}`}
-                          className="rounded-md border border-ink-200 px-2 py-1 text-sm text-ink-800 focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500 disabled:opacity-50"
+                          className="rounded-md border border-neutral-400 px-2 py-1 text-sm text-neutral-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:opacity-50"
                         >
                           <option value="viewer">viewer</option>
                           <option value="operator">operator</option>
@@ -164,7 +164,7 @@ export default function Users() {
 
       <Card>
         <CardHeader>
-          <span className="text-sm font-medium text-ink-700">Add a user</span>
+          <span className="text-sm font-medium text-neutral-700">Add a user</span>
         </CardHeader>
         <CardBody>
           <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
@@ -192,11 +192,11 @@ export default function Users() {
                 the same baseline. */}
             <div className="flex flex-col gap-1.5">
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Role</span>
+                <span className="text-sm font-medium text-neutral-700">Role</span>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as Role)}
-                  className="rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-800 focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500"
+                  className="rounded-md border border-neutral-400 px-3 py-2 text-sm text-neutral-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 >
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
@@ -205,7 +205,7 @@ export default function Users() {
               </label>
             </div>
             <div className="sm:col-span-3">
-              {formError && <p className="mb-3 text-sm text-coral-500">{formError}</p>}
+              {formError && <p className="mb-3 text-sm text-danger-600">{formError}</p>}
               <Button type="submit" disabled={submitting}>
                 {submitting ? "Adding…" : "Add user"}
               </Button>

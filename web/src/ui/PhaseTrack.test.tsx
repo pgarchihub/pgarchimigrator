@@ -29,14 +29,14 @@ describe("PhaseTrack", () => {
     const stages = [stage("PREPARATION", "DONE"), stage("COMPLETED", "PENDING")];
     const { container } = render(<PhaseTrack stages={stages} />);
     const circles = Array.from(container.querySelectorAll("circle"));
-    expect(circles[0]).toHaveClass("fill-petrol-600");
-    expect(circles[1]).toHaveClass("fill-ink-400");
+    expect(circles[0]).toHaveClass("fill-primary-600");
+    expect(circles[1]).toHaveClass("fill-neutral-400");
   });
 
   it("colors the current stage amber and adds a motion-safe pulsing ring", () => {
     const stages = [stage("PREPARATION", "DONE"), stage("SYNCING", "CURRENT")];
     const { container } = render(<PhaseTrack stages={stages} />);
-    expect(container.querySelector("circle.fill-amber-400")).not.toBeNull();
+    expect(container.querySelector("circle.fill-warn-400")).not.toBeNull();
     expect(container.querySelector("circle.motion-safe\\:animate-ping")).not.toBeNull();
   });
 
@@ -85,8 +85,8 @@ describe("PhaseTrack", () => {
     const stages = [stage("PREPARATION", "DONE"), stage("SYNCING", "CURRENT"), stage("VALIDATING", "PENDING")];
     const { container } = render(<PhaseTrack stages={stages} />);
     const lines = Array.from(container.querySelectorAll("line"));
-    expect(lines[0]).toHaveClass("text-petrol-500");
-    expect(lines[1]).toHaveClass("text-ink-400");
+    expect(lines[0]).toHaveClass("text-primary-500");
+    expect(lines[1]).toHaveClass("text-neutral-400");
   });
 
   it("marks a ROLLBACK_WINDOW station with a dashed ring regardless of its status", () => {

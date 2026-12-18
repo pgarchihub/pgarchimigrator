@@ -108,7 +108,7 @@ export function jobMatchesDateRange(job: MigrationReport, from: string, to: stri
 }
 
 const filterSelectClasses =
-  "rounded-md border border-ink-200 px-2.5 py-1.5 text-sm text-ink-800 focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500";
+  "rounded-md border border-neutral-400 px-2.5 py-1.5 text-sm text-neutral-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
 
 export default function Dashboard() {
   const { hasRole } = useAuth();
@@ -167,8 +167,8 @@ export default function Dashboard() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-medium text-ink-800">Zero-Downtime Migration</h1>
-          <p className="text-sm text-ink-500">Every schema change tracked from start to rollback window.</p>
+          <h1 className="text-lg font-medium text-neutral-800">Zero-Downtime Migration</h1>
+          <p className="text-sm text-neutral-500">Every schema change tracked from start to rollback window.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" onClick={load} disabled={loading}>
@@ -193,7 +193,7 @@ export default function Dashboard() {
       {analytics && analytics.terminalMigrations > 0 && (
         <Card>
           <CardHeader>
-            <span className="text-sm font-medium text-ink-700">Fleet summary</span>
+            <span className="text-sm font-medium text-neutral-700">Fleet summary</span>
           </CardHeader>
           <CardBody>
             <div className="flex flex-wrap gap-6">
@@ -201,14 +201,14 @@ export default function Dashboard() {
               <StatItem label="Failure rate" value={`${(analytics.failureRate * 100).toFixed(1)}%`} />
               <StatItem label="Average duration" value={formatDuration(analytics.averageDurationMs)} />
             </div>
-            <div className="mt-4 flex flex-col gap-1.5 border-t border-ink-100 pt-4">
-              <span className="text-xs font-medium uppercase tracking-wide text-ink-400">By strategy</span>
+            <div className="mt-4 flex flex-col gap-1.5 border-t border-neutral-100 pt-4">
+              <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">By strategy</span>
               {Object.entries(analytics.strategyBreakdown)
                 .sort(([, a], [, b]) => b.count - a.count)
                 .map(([strategy, stats]) => (
                   <div key={strategy} className="flex items-center justify-between text-sm">
-                    <span className="text-ink-600">{strategy}</span>
-                    <span className="font-mono text-ink-500">
+                    <span className="text-neutral-600">{strategy}</span>
+                    <span className="font-mono text-neutral-500">
                       {stats.count} · {(stats.failureRate * 100).toFixed(1)}% failed · avg{" "}
                       {formatDuration(stats.averageDurationMs)}
                     </span>
@@ -222,7 +222,7 @@ export default function Dashboard() {
       {jobs && jobs.length > 0 && (
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-ink-500">From</span>
+            <span className="text-xs font-medium text-neutral-500">From</span>
             <input
               type="date"
               value={dateFrom}
@@ -231,7 +231,7 @@ export default function Dashboard() {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-ink-500">To</span>
+            <span className="text-xs font-medium text-neutral-500">To</span>
             <input
               type="date"
               value={dateTo}
@@ -240,7 +240,7 @@ export default function Dashboard() {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-ink-500">Strategy</span>
+            <span className="text-xs font-medium text-neutral-500">Strategy</span>
             <select
               value={strategyFilter}
               onChange={(e) => setStrategyFilter(e.target.value)}
@@ -253,7 +253,7 @@ export default function Dashboard() {
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-ink-500">Status</span>
+            <span className="text-xs font-medium text-neutral-500">Status</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
@@ -273,7 +273,7 @@ export default function Dashboard() {
             </Button>
           )}
           {filtersActive && filteredJobs && (
-            <span className="ml-auto self-center text-xs text-ink-400">
+            <span className="ml-auto self-center text-xs text-neutral-400">
               Showing {filteredJobs.length} of {jobs.length}
             </span>
           )}
@@ -281,18 +281,18 @@ export default function Dashboard() {
       )}
 
       {error && (
-        <Card className="border-coral-200 bg-coral-50">
-          <div className="px-5 py-4 text-sm text-coral-600">{error}</div>
+        <Card className="border-danger-200 bg-danger-50">
+          <div className="px-5 py-4 text-sm text-danger-600">{error}</div>
         </Card>
       )}
 
-      {loading && !jobs && <p className="text-sm text-ink-500">Loading migrations…</p>}
+      {loading && !jobs && <p className="text-sm text-neutral-500">Loading migrations…</p>}
 
       {jobs && jobs.length === 0 && !loading && (
         <Card>
           <div className="flex flex-col items-center gap-2 px-5 py-16 text-center">
-            <p className="text-sm font-medium text-ink-700">No migrations yet</p>
-            <p className="max-w-sm text-sm text-ink-500">
+            <p className="text-sm font-medium text-neutral-700">No migrations yet</p>
+            <p className="max-w-sm text-sm text-neutral-500">
               Start one to see its strategy, live SQL preview, and phase progress here.
             </p>
             {hasRole("operator") && (
@@ -307,7 +307,7 @@ export default function Dashboard() {
       {jobs && jobs.length > 0 && filteredJobs && filteredJobs.length === 0 && (
         <Card>
           <div className="flex flex-col items-center gap-2 px-5 py-16 text-center">
-            <p className="text-sm font-medium text-ink-700">No migrations match these filters</p>
+            <p className="text-sm font-medium text-neutral-700">No migrations match these filters</p>
             <Button variant="secondary" onClick={clearFilters} className="mt-2">
               Clear filters
             </Button>
@@ -320,7 +320,7 @@ export default function Dashboard() {
           <div className="overflow-x-auto">
             <table aria-label="Zero-Downtime Migration" className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ink-100 bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-400">
+                <tr className="border-b border-neutral-100 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-400">
                   <th className="px-5 py-3 font-medium">Table</th>
                   <th className="px-5 py-3 font-medium">Strategy</th>
                   <th className="px-5 py-3 font-medium">Progress</th>
@@ -334,18 +334,18 @@ export default function Dashboard() {
                   const qualifiedTable = `${job.SchemaName}.${job.TableName}`;
                   const hasName = job.Name.trim().length > 0;
                   return (
-                    <tr key={job.JobID} className="border-b border-ink-50 last:border-0 hover:bg-ink-50/60">
+                    <tr key={job.JobID} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60">
                       <td className="whitespace-nowrap px-5 py-3">
                         <Link
                           to={`/migrations/${job.JobID}`}
-                          className="font-medium text-ink-800 hover:text-petrol-700"
+                          className="font-medium text-neutral-800 hover:text-primary-700"
                         >
                           {hasName ? job.Name : qualifiedTable}
                         </Link>
                         {/* When the job has a name, the qualified table
                             stays visible as a secondary line — otherwise
                             it's already shown above as the link text. */}
-                        <div className="font-mono text-xs text-ink-400">
+                        <div className="font-mono text-xs text-neutral-400">
                           {hasName ? qualifiedTable : job.JobID}
                         </div>
                       </td>
@@ -360,7 +360,7 @@ export default function Dashboard() {
                       <td className="whitespace-nowrap px-5 py-3">
                         <Badge tone={phaseTone(job)}>{job.CurrentPhase}</Badge>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3 font-mono text-ink-500">
+                      <td className="whitespace-nowrap px-5 py-3 font-mono text-neutral-500">
                         {formatDuration(
                           (job.Terminal ? new Date(job.UpdatedAt).getTime() : Date.now()) -
                             new Date(job.CreatedAt).getTime(),
@@ -370,7 +370,7 @@ export default function Dashboard() {
                         <Link
                           to={`/migrations/${job.JobID}`}
                           aria-label={`View details for ${hasName ? job.Name : qualifiedTable}`}
-                          className="inline-flex items-center justify-center rounded-md p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-petrol-700"
+                          className="inline-flex items-center justify-center rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-primary-700"
                         >
                           <DetailsIcon />
                         </Link>

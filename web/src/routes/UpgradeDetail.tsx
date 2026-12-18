@@ -45,10 +45,10 @@ function PhaseSteps({ current }: { current: UpgradePhase }) {
               className={
                 "h-2 w-10 rounded-full " +
                 (failed && i <= currentIndex
-                  ? "bg-coral-400"
+                  ? "bg-danger-400"
                   : done || active
-                    ? "bg-petrol-500"
-                    : "bg-ink-100")
+                    ? "bg-primary-500"
+                    : "bg-neutral-100")
               }
               title={phase}
             />
@@ -68,14 +68,14 @@ function RetryReviewConnection({ label, dsn }: { label: string; dsn: string }) {
   const parsed = parseDsnForDisplay(dsn);
   if (!parsed) {
     return (
-      <p className="text-xs text-ink-500">
-        {label}: <span className="text-ink-400">(could not preview this connection)</span>
+      <p className="text-xs text-neutral-500">
+        {label}: <span className="text-neutral-400">(could not preview this connection)</span>
       </p>
     );
   }
   return (
-    <p className="text-xs text-ink-500">
-      <span className="font-medium text-ink-700">{label}:</span> {parsed.username}@{parsed.host}
+    <p className="text-xs text-neutral-500">
+      <span className="font-medium text-neutral-700">{label}:</span> {parsed.username}@{parsed.host}
       {parsed.port ? `:${parsed.port}` : ""} / {parsed.database}
     </p>
   );
@@ -199,13 +199,13 @@ export default function UpgradeDetail() {
   }
 
   if (loading && !job) {
-    return <p className="text-sm text-ink-500">Loading…</p>;
+    return <p className="text-sm text-neutral-500">Loading…</p>;
   }
 
   if (error && !job) {
     return (
-      <Card className="border-coral-200 bg-coral-50">
-        <div className="px-5 py-4 text-sm text-coral-600">{error}</div>
+      <Card className="border-danger-200 bg-danger-50">
+        <div className="px-5 py-4 text-sm text-danger-600">{error}</div>
       </Card>
     );
   }
@@ -216,23 +216,23 @@ export default function UpgradeDetail() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link to="/upgrades" className="text-xs text-ink-400 hover:text-petrol-700">
+          <Link to="/upgrades" className="text-xs text-neutral-400 hover:text-primary-700">
             ← All database migrations
           </Link>
-          <h1 className="mt-1 font-mono text-lg font-medium text-ink-800">{job.ID}</h1>
+          <h1 className="mt-1 font-mono text-lg font-medium text-neutral-800">{job.ID}</h1>
         </div>
         <Badge tone={phaseTone(job.Phase)}>{job.Phase}</Badge>
       </div>
 
       {error && (
-        <Card className="border-coral-200 bg-coral-50">
-          <div className="px-5 py-4 text-sm text-coral-600">Live updates paused: {error}</div>
+        <Card className="border-danger-200 bg-danger-50">
+          <div className="px-5 py-4 text-sm text-danger-600">Live updates paused: {error}</div>
         </Card>
       )}
 
       {job.Phase === "FAILED" && job.LastError && (
-        <Card className="border-coral-200 bg-coral-50">
-          <div className="px-5 py-4 text-sm text-coral-700">
+        <Card className="border-danger-200 bg-danger-50">
+          <div className="px-5 py-4 text-sm text-danger-700">
             <span className="font-medium">Failed:</span> {job.LastError}
           </div>
         </Card>
@@ -243,17 +243,17 @@ export default function UpgradeDetail() {
           <Button variant="secondary" onClick={() => setShowRetryReview(true)}>
             Retry this database migration
           </Button>
-          <p className="mt-1.5 text-xs text-ink-400">
+          <p className="mt-1.5 text-xs text-neutral-400">
             Starts a new database migration with the same source, target, and schemas — nothing to re-enter.
           </p>
         </div>
       )}
 
       {showRetryReview && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warn-200 bg-warn-50">
           <CardHeader>Review before retrying</CardHeader>
           <CardBody className="flex flex-col gap-3">
-            <p className="text-xs text-ink-500">
+            <p className="text-xs text-neutral-500">
               This will start a NEW database migration reusing exactly these stored details —
               passwords are never shown here, but the same ones on file will be reused.
             </p>
@@ -262,14 +262,14 @@ export default function UpgradeDetail() {
             {job.SourceReplicationRef ? (
               <RetryReviewConnection label="Source replication address" dsn={job.SourceReplicationRef} />
             ) : (
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-neutral-500">
                 No replication address override on file — if the target's own server can&apos;t
                 reach the source using the Source address above, this retry will fail the same way
                 the original attempt did. Fix it below, or start a new database migration instead.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-ink-100 bg-white p-3">
-              <p className="col-span-2 text-xs font-medium text-ink-700">
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-neutral-100 bg-surface p-3">
+              <p className="col-span-2 text-xs font-medium text-neutral-700">
                 Set or correct the replication address for this retry (optional)
               </p>
               <div className="col-span-2 sm:col-span-1">
@@ -291,13 +291,13 @@ export default function UpgradeDetail() {
                   onChange={(e) => setRetryReplicationPort(e.target.value)}
                 />
               </div>
-              <p className="col-span-2 text-xs text-ink-400">
+              <p className="col-span-2 text-xs text-neutral-400">
                 Reuses the Source connection&apos;s own username/password/database — the password
                 is never sent to your browser, even here. Leave both blank to reuse the stored
                 replication address (or lack of one) exactly as-is.
               </p>
             </div>
-            <p className="text-xs text-ink-500">
+            <p className="text-xs text-neutral-500">
               {job.Tables && job.Tables.length > 0
                 ? `Scope: ${job.Tables.length} specific table(s) — ${job.Tables.map((t) => `${t.schema}.${t.table}`).join(", ")}`
                 : job.Schemas && job.Schemas.length > 0
@@ -325,13 +325,13 @@ export default function UpgradeDetail() {
       )}
 
       {job.Phase === "READY" && (
-        <Card className="border-petrol-200 bg-petrol-50">
-          <div className="flex flex-col gap-3 px-5 py-4 text-sm text-petrol-800">
+        <Card className="border-primary-200 bg-primary-50">
+          <div className="flex flex-col gap-3 px-5 py-4 text-sm text-primary-800">
             <p>
               The target is synced and verified, and it keeps following the source. Cut over when
               you are ready.
             </p>
-            {job.LastError && <p className="text-coral-700">The last cutover was undone: {job.LastError}</p>}
+            {job.LastError && <p className="text-danger-700">The last cutover was undone: {job.LastError}</p>}
             {!showCutoverReview && (
               <div className="flex gap-2">
                 <Button onClick={() => setShowCutoverReview(true)}>Cut over…</Button>
@@ -352,9 +352,9 @@ export default function UpgradeDetail() {
       )}
 
       {job.Phase === "READY" && showCutoverReview && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warn-200 bg-warn-50">
           <CardHeader>Review before the cutover</CardHeader>
-          <CardBody className="flex flex-col gap-3 text-sm text-ink-700">
+          <CardBody className="flex flex-col gap-3 text-sm text-neutral-700">
             <p>
               The source database becomes read-only and every session on it ends. Your application
               cannot write until you point it at the target. If a step fails, the source takes
@@ -362,7 +362,7 @@ export default function UpgradeDetail() {
             </p>
             <RetryReviewConnection label="Source, will be read-only" dsn={job.SourceConnectionRef} />
             <RetryReviewConnection label="Target, takes over" dsn={job.TargetConnectionRef} />
-            <label className="flex items-center gap-2 text-xs text-ink-500">
+            <label className="flex items-center gap-2 text-xs text-neutral-500">
               <input
                 type="checkbox"
                 checked={skipVerification}
@@ -386,16 +386,16 @@ export default function UpgradeDetail() {
       )}
 
       {job.Phase === "CUTTING_OVER" && (
-        <Card className="border-amber-200 bg-amber-50">
-          <div className="px-5 py-4 text-sm text-ink-700">
+        <Card className="border-warn-200 bg-warn-50">
+          <div className="px-5 py-4 text-sm text-neutral-700">
             The cutover is running. The source does not take writes.
           </div>
         </Card>
       )}
 
       {job.Phase === "CUT_OVER" && (
-        <Card className="border-petrol-200 bg-petrol-50">
-          <div className="px-5 py-4 text-sm text-petrol-800">
+        <Card className="border-primary-200 bg-primary-50">
+          <div className="px-5 py-4 text-sm text-primary-800">
             The cutover is complete. Point your application at the target; the source is read-only.
           </div>
         </Card>
@@ -405,7 +405,7 @@ export default function UpgradeDetail() {
         <Card>
           <CardHeader>What you should know</CardHeader>
           <CardBody>
-            <ul className="ml-4 list-disc text-sm text-ink-600">
+            <ul className="ml-4 list-disc text-sm text-neutral-600">
               {job.Notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
@@ -423,7 +423,7 @@ export default function UpgradeDetail() {
             <StatItem label="Tables synced" value={String(job.TablesSynced)} />
             <StatItem label="Tables verified" value={String(job.TablesVerified)} />
           </div>
-          <div className="mt-4 flex flex-wrap gap-4 border-t border-ink-100 pt-4 text-xs text-ink-400">
+          <div className="mt-4 flex flex-wrap gap-4 border-t border-neutral-100 pt-4 text-xs text-neutral-400">
             <span>Started {formatDateTime(job.CreatedAt)}</span>
             <span>Updated {formatDateTime(job.UpdatedAt)}</span>
             {job.Schemas && job.Schemas.length > 0 && <span>Schemas: {job.Schemas.join(", ")}</span>}
@@ -437,7 +437,7 @@ export default function UpgradeDetail() {
           <div className="overflow-x-auto">
             <table aria-label="Tables" className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ink-100 bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-400">
+                <tr className="border-b border-neutral-100 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-400">
                   <th className="px-5 py-3 font-medium">Table</th>
                   <th className="px-5 py-3 font-medium">Status</th>
                   <th className="px-5 py-3 font-medium">Rows synced</th>
@@ -447,16 +447,16 @@ export default function UpgradeDetail() {
                 {job.tables.map((table) => (
                   <tr
                     key={`${table.SchemaName}.${table.TableName}`}
-                    className="border-b border-ink-50 last:border-0"
+                    className="border-b border-neutral-50 last:border-0"
                   >
-                    <td className="whitespace-nowrap px-5 py-3 font-mono text-ink-800">
+                    <td className="whitespace-nowrap px-5 py-3 font-mono text-neutral-800">
                       {table.SchemaName}.{table.TableName}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">
                       <Badge tone={phaseTone(table.Phase)}>{table.Phase}</Badge>
-                      {table.LastError && <span className="ml-2 text-xs text-coral-600">{table.LastError}</span>}
+                      {table.LastError && <span className="ml-2 text-xs text-danger-600">{table.LastError}</span>}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3 font-mono text-ink-500">
+                    <td className="whitespace-nowrap px-5 py-3 font-mono text-neutral-500">
                       {table.RowsSynced.toLocaleString()}
                     </td>
                   </tr>
@@ -466,7 +466,7 @@ export default function UpgradeDetail() {
           </div>
         ) : (
           <CardBody>
-            <p className="text-sm text-ink-500">
+            <p className="text-sm text-neutral-500">
               {job.Phase === "INTROSPECTING"
                 ? "Discovering tables on the source instance…"
                 : "No tables recorded."}

@@ -34,7 +34,7 @@ export function PhaseTrack({ stages, compact = false }: PhaseTrackProps) {
       // overflow-x-auto wrapper already in MigrationDetail's CardBody
       // picks up the slack with a horizontal scrollbar.
       //
-      // text-ink-400 (not the lighter ink-200/300) is deliberate: this is
+      // text-neutral-400 (not the lighter ink-200/300) is deliberate: this is
       // the "not yet reached" color for BOTH the connecting segment lines
       // and the pending station circles below — a real, computed WCAG
       // check found ink-200 sits at only 1.69:1 against white, far under
@@ -42,7 +42,7 @@ export function PhaseTrack({ stages, compact = false }: PhaseTrackProps) {
       // 1.4.11). ink-400 (5.12:1) was already the closest existing token
       // that actually clears the bar, reused here rather than inventing
       // a new one-off color just for this component.
-      className={compact ? "w-full text-ink-400" : "text-ink-400"}
+      className={compact ? "w-full text-neutral-400" : "text-neutral-400"}
       style={compact ? { height } : { height, minWidth: width }}
       role="img"
       aria-label={`Migration progress: ${stages.filter((s) => s.Status === "DONE").length} of ${n} phases complete`}
@@ -66,7 +66,7 @@ export function PhaseTrack({ stages, compact = false }: PhaseTrackProps) {
               x2={x2}
               y2={cy}
               stroke="currentColor"
-              className={isComplete ? "text-petrol-500" : "text-ink-400"}
+              className={isComplete ? "text-primary-500" : "text-neutral-400"}
               strokeWidth={compact ? 2 : 3}
             />
           );
@@ -81,7 +81,7 @@ export function PhaseTrack({ stages, compact = false }: PhaseTrackProps) {
                   cx={cx}
                   cy={cy}
                   r={radius + (compact ? 4 : 7)}
-                  className="fill-none stroke-amber-300 motion-safe:animate-ping"
+                  className="fill-none stroke-warn-300 motion-safe:animate-ping"
                   strokeWidth={1.5}
                 />
               )}
@@ -91,10 +91,10 @@ export function PhaseTrack({ stages, compact = false }: PhaseTrackProps) {
                 r={radius}
                 className={
                   s.Status === "DONE"
-                    ? "fill-petrol-600"
+                    ? "fill-primary-600"
                     : s.Status === "CURRENT"
-                      ? "fill-amber-400"
-                      : "fill-ink-400"
+                      ? "fill-warn-400"
+                      : "fill-neutral-400"
                 }
                 stroke={isRollbackWindow ? "currentColor" : "none"}
                 strokeWidth={isRollbackWindow ? 1.5 : 0}
@@ -125,7 +125,7 @@ export function PhaseTrack({ stages, compact = false }: PhaseTrackProps) {
                   x={cx}
                   y={cy + radius + 18}
                   textAnchor="middle"
-                  className="fill-ink-500 font-mono uppercase"
+                  className="fill-neutral-500 font-mono uppercase"
                   style={{ fontSize: 9, letterSpacing: "0.02em" }}
                 >
                   {s.Phase.replace(/_/g, " ")}

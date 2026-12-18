@@ -22,7 +22,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     // outside costs nothing functionally and fixes the duplication.
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-ink-700">
+        <span className="text-sm font-medium text-neutral-700">
           {label}
           {props.required && (
             <>
@@ -31,7 +31,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
                   without hiding it, some would additionally read the
                   glyph itself ("asterisk") as visible text, which is just
                   noise. Sighted users still get the familiar visual cue. */}
-              <span aria-hidden="true" className="ml-0.5 text-coral-500">
+              <span aria-hidden="true" className="ml-0.5 text-danger-600">
                 *
               </span>
               <span className="sr-only"> (required)</span>
@@ -42,9 +42,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           ref={ref}
           id={inputId}
           className={[
-            "rounded-md border px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300",
-            "focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500",
-            error ? "border-coral-400" : "border-ink-200",
+            "rounded-md border px-3 py-2 text-sm text-neutral-800 placeholder:text-neutral-400",
+            "focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500",
+            error ? "border-danger-500" : "border-neutral-400",
             className,
           ].join(" ")}
           aria-invalid={error ? true : undefined}
@@ -53,7 +53,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         />
       </label>
       {error && (
-        <span id={`${inputId}-error`} className="text-xs text-coral-500">
+        <span id={`${inputId}-error`} className="text-xs text-danger-600">
           {error}
         </span>
       )}

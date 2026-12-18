@@ -53,16 +53,16 @@ export default function Help() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-lg font-medium text-ink-800">Help</h1>
-        <p className="text-sm text-ink-500">About pgArchiMigrator, and where to get support.</p>
+        <h1 className="text-lg font-medium text-neutral-800">Help</h1>
+        <p className="text-sm text-neutral-500">About pgArchiMigrator, and where to get support.</p>
       </div>
 
       <Card>
         <CardHeader>
-          <span className="text-sm font-medium text-ink-700">What this is</span>
+          <span className="text-sm font-medium text-neutral-700">What this is</span>
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-neutral-600">
             pgArchiMigrator performs zero-downtime schema changes on PostgreSQL. Point it at a table and the change
             you want, and it automatically picks the cheapest strategy that won&apos;t block reads or writes —
             simple changes run as fast, metadata-only DDL, while structural changes that would otherwise require a
@@ -74,34 +74,34 @@ export default function Help() {
 
       <Card>
         <CardHeader>
-          <span className="text-sm font-medium text-ink-700">What&apos;s new</span>
+          <span className="text-sm font-medium text-neutral-700">What&apos;s new</span>
         </CardHeader>
         <CardBody className="flex flex-col gap-5">
           <div>
             <div className="mb-2 flex items-center gap-2">
               <Badge tone="petrol">v2</Badge>
-              <span className="text-sm font-medium text-ink-700">Current</span>
+              <span className="text-sm font-medium text-neutral-700">Current</span>
             </div>
             <ul className="flex flex-col gap-2">
               {FEATURES_V2.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm text-ink-600">
-                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-petrol-500" aria-hidden="true" />
+                <li key={f} className="flex items-start gap-2 text-sm text-neutral-600">
+                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary-500" aria-hidden="true" />
                   {f}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-ink-400">{CHANGELOG_NOTE}</p>
+            <p className="mt-3 text-xs text-neutral-400">{CHANGELOG_NOTE}</p>
           </div>
 
-          <div className="border-t border-ink-100 pt-5">
+          <div className="border-t border-neutral-100 pt-5">
             <div className="mb-2 flex items-center gap-2">
               <Badge tone="neutral">v1</Badge>
-              <span className="text-sm font-medium text-ink-700">Original release</span>
+              <span className="text-sm font-medium text-neutral-700">Original release</span>
             </div>
             <ul className="flex flex-col gap-2">
               {FEATURES_V1.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm text-ink-600">
-                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-ink-300" aria-hidden="true" />
+                <li key={f} className="flex items-start gap-2 text-sm text-neutral-600">
+                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-300" aria-hidden="true" />
                   {f}
                 </li>
               ))}
@@ -112,14 +112,14 @@ export default function Help() {
 
       <Card>
         <CardHeader>
-          <span className="text-sm font-medium text-ink-700">Source &amp; support</span>
+          <span className="text-sm font-medium text-neutral-700">Source &amp; support</span>
         </CardHeader>
         <CardBody className="flex flex-col gap-3">
           <a
             href={PGARCHIMIGRATOR_REPO_URL}
             target="_blank"
             rel="noreferrer"
-            className="text-sm font-medium text-petrol-700 hover:text-petrol-800 hover:underline"
+            className="text-sm font-medium text-primary-700 hover:text-primary-800 hover:underline"
           >
             View the source on GitHub →
           </a>
@@ -127,17 +127,17 @@ export default function Help() {
             href={NEW_ISSUE_URL}
             target="_blank"
             rel="noreferrer"
-            className="text-sm font-medium text-petrol-700 hover:text-petrol-800 hover:underline"
+            className="text-sm font-medium text-primary-700 hover:text-primary-800 hover:underline"
           >
             Report a bug or suggest a feature →
           </a>
-          <p className="text-sm text-ink-500">
+          <p className="text-sm text-neutral-500">
             This product is part of the{" "}
             <a
               href={PGARCHIHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-petrol-700 hover:text-petrol-800 hover:underline"
+              className="font-medium text-primary-700 hover:text-primary-800 hover:underline"
             >
               pgArchiHub
             </a>{" "}
