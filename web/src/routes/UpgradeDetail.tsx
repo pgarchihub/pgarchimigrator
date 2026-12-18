@@ -14,13 +14,13 @@ const POLL_INTERVAL_MS = 3000;
 
 function phaseTone(phase: UpgradePhase): "success" | "coral" | "amber" | "neutral" {
   if (phase === "FAILED" || phase === "ABORTED") return "coral";
-  if (phase === "READY") return "success";
-  if (phase === "VALIDATING") return "amber";
+  if (phase === "READY" || phase === "CUT_OVER") return "success";
+  if (phase === "VALIDATING" || phase === "CUTTING_OVER") return "amber";
   return "neutral";
 }
 
 function isTerminal(phase: UpgradePhase): boolean {
-  return phase === "READY" || phase === "FAILED" || phase === "ABORTED";
+  return ["READY", "CUT_OVER", "FAILED", "ABORTED"].includes(phase);
 }
 
 // PHASE_ORDER gives every non-terminal phase a fixed position for the
@@ -28,7 +28,7 @@ function isTerminal(phase: UpgradePhase): boolean {
 // internal/engines/postgresql/upgrade.Flow.Run itself drives the job through (see that
 // function's own doc comment), not something this file invents
 // independently.
-const PHASE_ORDER: UpgradePhase[] = ["INTROSPECTING", "SCHEMA_CREATED", "SYNCING", "VALIDATING", "READY"];
+const PHASE_ORDER: UpgradePhase[] = ["INTROSPECTING", "SCHEMA_CREATED", "SYNCING", "FINISHING_SCHEMA", "VALIDATING", "READY"];
 
 function PhaseSteps({ current }: { current: UpgradePhase }) {
   const failed = current === "FAILED" || current === "ABORTED";
@@ -105,6 +105,9 @@ export default function UpgradeDetail() {
   // still never touches the browser.
   const [retryReplicationHost, setRetryReplicationHost] = useState("");
   const [retryReplicationPort, setRetryReplicationPort] = useState("");
+  const [showCutoverReview, setShowCutoverReview] = useState(false);
+  const [skipVerification, setSkipVerification] = useState(false);
+  const [acting, setActing] = useState(false);
   const pollRef = useRef<number | null>(null);
 
   const load = useCallback(async () => {
@@ -177,6 +180,21 @@ export default function UpgradeDetail() {
       setShowRetryReview(false);
       setRetryReplicationHost("");
       setRetryReplicationPort("");
+    }
+  }
+
+  async function act(action: () => Promise<unknown>, next: UpgradePhase) {
+    setActing(true);
+    try {
+      await action();
+      setError(null);
+      setShowCutoverReview(false);
+      // Shown until the next poll, which also restarts the polling.
+      setJob((current) => current && { ...current, Phase: next, LastError: "" });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "The request failed.");
+    } finally {
+      setActing(false);
     }
   }
 
@@ -308,17 +326,98 @@ export default function UpgradeDetail() {
 
       {job.Phase === "READY" && (
         <Card className="border-petrol-200 bg-petrol-50">
-          <div className="px-5 py-4 text-sm text-petrol-800">
-            Every in-scope table is synced and verified. This tool does not perform cutover —
-            repointing application traffic at the new instance is a separate, deliberate step.
+          <div className="flex flex-col gap-3 px-5 py-4 text-sm text-petrol-800">
+            <p>
+              The target is synced and verified, and it keeps following the source. Cut over when
+              you are ready.
+            </p>
+            {job.LastError && <p className="text-coral-700">The last cutover was undone: {job.LastError}</p>}
+            {!showCutoverReview && (
+              <div className="flex gap-2">
+                <Button onClick={() => setShowCutoverReview(true)}>Cut over…</Button>
+                <Button
+                  variant="secondary"
+                  disabled={acting}
+                  onClick={() => {
+                    if (!window.confirm("Give up this migration? The target stops following the source; moving later means starting over.")) return;
+                    void act(() => api.abortUpgrade(job.ID), "ABORTED");
+                  }}
+                >
+                  Give up this migration
+                </Button>
+              </div>
+            )}
           </div>
+        </Card>
+      )}
+
+      {job.Phase === "READY" && showCutoverReview && (
+        <Card className="border-amber-200 bg-amber-50">
+          <CardHeader>Review before the cutover</CardHeader>
+          <CardBody className="flex flex-col gap-3 text-sm text-ink-700">
+            <p>
+              The source database becomes read-only and every session on it ends. Your application
+              cannot write until you point it at the target. If a step fails, the source takes
+              writes again and nothing is lost.
+            </p>
+            <RetryReviewConnection label="Source, will be read-only" dsn={job.SourceConnectionRef} />
+            <RetryReviewConnection label="Target, takes over" dsn={job.TargetConnectionRef} />
+            <label className="flex items-center gap-2 text-xs text-ink-500">
+              <input
+                type="checkbox"
+                checked={skipVerification}
+                onChange={(e) => setSkipVerification(e.target.checked)}
+              />
+              Skip the final comparison of every row (shorter interruption on a large database)
+            </label>
+            <div className="flex gap-2 pt-1">
+              <Button
+                disabled={acting}
+                onClick={() => act(() => api.cutoverUpgrade(job.ID, skipVerification), "CUTTING_OVER")}
+              >
+                Stop writes and cut over
+              </Button>
+              <Button variant="secondary" disabled={acting} onClick={() => setShowCutoverReview(false)}>
+                Cancel
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
+      {job.Phase === "CUTTING_OVER" && (
+        <Card className="border-amber-200 bg-amber-50">
+          <div className="px-5 py-4 text-sm text-ink-700">
+            The cutover is running. The source does not take writes.
+          </div>
+        </Card>
+      )}
+
+      {job.Phase === "CUT_OVER" && (
+        <Card className="border-petrol-200 bg-petrol-50">
+          <div className="px-5 py-4 text-sm text-petrol-800">
+            The cutover is complete. Point your application at the target; the source is read-only.
+          </div>
+        </Card>
+      )}
+
+      {job.Notes && job.Notes.length > 0 && (
+        <Card>
+          <CardHeader>What you should know</CardHeader>
+          <CardBody>
+            <ul className="ml-4 list-disc text-sm text-ink-600">
+              {job.Notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </CardBody>
         </Card>
       )}
 
       <Card>
         <CardHeader>Progress</CardHeader>
         <CardBody>
-          {!isTerminal(job.Phase) && <PhaseSteps current={job.Phase} />}
+          {!isTerminal(job.Phase) && job.Phase !== "CUTTING_OVER" && <PhaseSteps current={job.Phase} />}
           <div className="mt-4 grid grid-cols-3 gap-4">
             <StatItem label="Tables total" value={String(job.TablesTotal)} />
             <StatItem label="Tables synced" value={String(job.TablesSynced)} />

@@ -19,7 +19,7 @@ func TestWriteError_InternalServerError_DoesNotLeakTheRealMessage(t *testing.T) 
 
 	writeError(rec, 500, sensitiveErr)
 
-	var body map[string]string
+	var body map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("invalid JSON response: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestWriteError_NonInternalStatusCodes_StillShowTheRealMessage(t *testing.T)
 
 			writeError(rec, tc.status, callerErr)
 
-			var body map[string]string
+			var body map[string]any
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatalf("invalid JSON response: %v", err)
 			}
@@ -72,7 +72,7 @@ func TestWriteError_NilError_DoesNotPanic(t *testing.T) {
 	rec := httptest.NewRecorder()
 	writeError(rec, 500, nil) // must not panic on a nil error
 
-	var body map[string]string
+	var body map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("invalid JSON response: %v", err)
 	}

@@ -25,16 +25,10 @@
 // docs/ecosystem/source-specs' pgArchiNode adapter example,
 // database.postgresql.cluster.upgrade). This package assumes both the
 // old and new instances already exist and are reachable, and owns
-// everything from "introspect the source schema" through "confirm the
-// target is caught up and verified" — see Job.Phase's own doc comment
-// for exactly where this package's own responsibility ends. The actual
-// cutover (pointing application traffic at the new instance) is
-// deliberately out of scope too — this tool has no way to control DNS,
-// connection strings, or load balancer configuration, and the ecosystem
-// principle of "don't provision infrastructure this product doesn't own
-// (see the identical reasoning already applied to PARTITION_TABLE not
-// provisioning storage) applies here at instance scope, not just table
-// scope.
+// everything from "introspect the source schema" through the cutover: the
+// moment the source stops taking writes and the target holds everything.
+// Pointing the application at the new instance stays with the owner; this
+// tool has no way to change DNS, connection strings or load balancers.
 package upgrade
 
 import (
@@ -66,20 +60,37 @@ const (
 	// sync, run once per in-scope table rather than the single table
 	// SHADOW_TABLE handles.
 	PhaseSyncing Phase = "SYNCING"
+	// PhaseFinishing: every row has arrived; indexes, foreign keys,
+	// triggers, sequences and materialized views are being added.
+	PhaseFinishing Phase = "FINISHING_SCHEMA"
 	// PhaseValidating: replication has caught up (source and target
 	// are no longer meaningfully diverging); row counts/checksums are
 	// being compared per table.
 	PhaseValidating Phase = "VALIDATING"
-	// PhaseReady is this package's own terminal success state — every
-	// table synced and verified, target instance is a faithful,
-	// up-to-date copy of the source. THIS IS AS FAR AS THIS PACKAGE
-	// GOES — see the package doc comment's "cutover is out of scope"
-	// paragraph. There is no PhaseCompleted/PhaseCutover; a caller
-	// (a human operator, or an ecosystem workflow coordinating with
-	// pgArchiNode) decides what happens next.
-	PhaseReady   Phase = "READY"
+	// PhaseReady: the target is complete and keeps following the source.
+	// The job waits here, for minutes or days, until the owner cuts over.
+	PhaseReady Phase = "READY"
+	// PhaseCuttingOver: the source no longer takes writes; the last
+	// changes, sequences and the final comparison are under way.
+	PhaseCuttingOver Phase = "CUTTING_OVER"
+	// PhaseCutOver: the target stands on its own, replication is removed
+	// and the source is read-only.
+	PhaseCutOver Phase = "CUT_OVER"
 	PhaseFailed  Phase = "FAILED"
 	PhaseAborted Phase = "ABORTED"
+)
+
+// RolePolicy says how a job treats the roles that own or may use what it
+// moves. Roles belong to a server, not to a database.
+type RolePolicy string
+
+const (
+	// RolesRequire stops before anything changes if the target lacks one.
+	RolesRequire RolePolicy = "require"
+	// RolesCreate copies missing roles, with their passwords.
+	RolesCreate RolePolicy = "create"
+	// RolesSkip leaves owners and permissions out.
+	RolesSkip RolePolicy = "skip"
 )
 
 // Job is one upgrade run — the whole-database analog of state.Job,
@@ -142,9 +153,15 @@ type Job struct {
 	// hostname ("pg-logical:5432") — "localhost" from inside that
 	// container refers to the container itself, not the host machine.
 	SourceReplicationRef string
-	LastError            string
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
+	// Roles says what to do with owners and permissions; empty means
+	// RolesRequire.
+	Roles RolePolicy
+	// Notes is what the owner has to know about this move, such as objects
+	// that stay behind.
+	Notes     []string
+	LastError string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 	// TablesTotal/TablesSynced/TablesVerified give a coarse, whole-job
 	// progress signal — see Table's own doc comment for the per-table
 	// detail this deliberately doesn't duplicate here; a caller wanting
@@ -181,6 +198,7 @@ type Store interface {
 	UpdateJobPhase(ctx context.Context, jobID string, phase Phase) error
 	UpdateJobPhaseWithError(ctx context.Context, jobID string, phase Phase, lastError string) error
 	UpdateJobProgress(ctx context.Context, jobID string, tablesTotal, tablesSynced, tablesVerified int) error
+	UpdateJobNotes(ctx context.Context, jobID string, notes []string) error
 
 	CreateTable(ctx context.Context, table *Table) error
 	ListTables(ctx context.Context, jobID string) ([]*Table, error)

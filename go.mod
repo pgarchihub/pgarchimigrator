@@ -8,7 +8,7 @@ module github.com/pgarchihub/pgarchimigrator
 // releases fixed. Keep this in sync with .github/workflows/ci.yml's
 // own go-version whenever either changes — see the Dockerfile build
 // stage's comment for what breaks if it drifts out of sync.
-go 1.26.6
+go 1.26.12
 
 require (
 	github.com/jackc/pglogrepl v0.0.0-20260824121319-4ae5c490f7ce

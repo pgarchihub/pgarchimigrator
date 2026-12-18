@@ -21,6 +21,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/pgarchihub/pgarchimigrator/internal/api"
+	"github.com/pgarchihub/pgarchimigrator/internal/attention"
 	"github.com/pgarchihub/pgarchimigrator/internal/auditlog"
 	"github.com/pgarchihub/pgarchimigrator/internal/auth"
 	"github.com/pgarchihub/pgarchimigrator/internal/config"
@@ -44,9 +45,49 @@ import (
 )
 
 func main() {
-	if err := newRootCmd().Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	os.Exit(run(os.Args[1:]))
+}
+
+// Exit codes; the same in every Archi product. Any other code than these
+// and 0 means that the command failed.
+const (
+	exitFailed    = 1
+	exitWrongCall = 2 // unknown command or flag, missing argument
+	exitAttention = 3 // done, and something needs a person
+)
+
+// errAttention ends a command that did its work and found problems.
+var errAttention = errors.New("something needs attention")
+
+// errWrongCall marks a mistake in the call that only the command itself
+// could see, such as a missing flag.
+type errWrongCall struct{ error }
+
+func wrongCall(format string, args ...any) error { return errWrongCall{fmt.Errorf(format, args...)} }
+
+func run(args []string) int {
+	root := newRootCmd()
+	root.SetArgs(args)
+	// cobra checks the call first and runs this only when it was right.
+	started := false
+	root.SilenceErrors = true
+	root.PersistentPreRun = func(cmd *cobra.Command, _ []string) {
+		started = true
+		cmd.SilenceUsage = true // a failure is not a question about flags
+	}
+	err := root.Execute()
+	var wrong errWrongCall
+	switch {
+	case err == nil:
+		return 0
+	case errors.Is(err, errAttention):
+		return exitAttention
+	case !started || errors.As(err, &wrong):
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		return exitWrongCall
+	default:
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		return exitFailed
 	}
 }
 
@@ -73,10 +114,15 @@ func newRootCmd() *cobra.Command {
 }
 
 func newVersionCmd() *cobra.Command {
-	return &cobra.Command{
+	var asJSON bool
+	cmd := &cobra.Command{
 		Use:   "version",
 		Short: "Print the pgarchimigrator version",
-		Run: func(cmd *cobra.Command, args []string) {
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if asJSON {
+				return printJSON(version.Current())
+			}
 			fmt.Println(version.Version)
 			// Same PGARCHIMIGRATOR_EDITION resolution every other edition
 			// check in this codebase uses (see entitlement.NewConfigChecker's
@@ -93,8 +139,17 @@ func newVersionCmd() *cobra.Command {
 				editionStr = strings.ToUpper(editionStr[:1]) + editionStr[1:]
 			}
 			fmt.Printf("Edition: %s\n", editionStr)
+			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "print product and version as JSON")
+	return cmd
+}
+
+func printJSON(value any) error {
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(value)
 }
 
 // wiring groups everything StartMigration/RollbackMigration need — built
@@ -739,13 +794,66 @@ func newRollbackCmd() *cobra.Command {
 	return cmd
 }
 
+// showAttention reads both job databases. One that does not exist yet holds
+// no jobs; looking at the status must not create it.
+func showAttention(ctx context.Context, stateDBPath, upgradeDBPath string, asJSON bool) error {
+	var jobs []*state.Job
+	if _, err := os.Stat(stateDBPath); err == nil {
+		store, err := state.NewSQLiteStore(stateDBPath)
+		if err != nil {
+			return fmt.Errorf("failed to open the state database (%s): %w", stateDBPath, err)
+		}
+		defer store.Close()
+		if jobs, err = store.ListAll(ctx); err != nil {
+			return fmt.Errorf("failed to list jobs: %w", err)
+		}
+	}
+	var upgrades []*upgrade.Job
+	if _, err := os.Stat(upgradeDBPath); err == nil {
+		store, err := upgrade.NewSQLiteStore(upgradeDBPath)
+		if err != nil {
+			return fmt.Errorf("failed to open the upgrade database (%s): %w", upgradeDBPath, err)
+		}
+		defer store.Close()
+		if upgrades, err = store.ListJobs(ctx); err != nil {
+			return fmt.Errorf("failed to list upgrade jobs: %w", err)
+		}
+	}
+	doc := attention.Report(time.Now(), jobs, upgrades)
+	if asJSON {
+		if err := printJSON(doc); err != nil {
+			return err
+		}
+	} else if len(doc.Problems) == 0 {
+		fmt.Println("Nothing needs attention.")
+	} else {
+		for _, p := range doc.Problems {
+			fmt.Printf("%-8s %s  %s\n", p.Severity, p.Code, p.Message)
+		}
+	}
+	if len(doc.Problems) > 0 {
+		return errAttention
+	}
+	return nil
+}
+
 func newStatusCmd() *cobra.Command {
-	var stateDBPath string
+	var (
+		stateDBPath, upgradeDBPath string
+		asJSON                     bool
+	)
 	cmd := &cobra.Command{
 		Use:   "status [job-id]",
-		Short: "Show the progress of a migration (FR-04, US-03)",
-		Args:  cobra.ExactArgs(1),
+		Short: "Show whether anything needs attention, or the progress of one migration",
+		Long:  "Without a job id: exits with 0 when nothing needs attention and with 3 when something does.",
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return showAttention(cmd.Context(), stateDBPath, upgradeDBPath, asJSON)
+			}
+			if asJSON {
+				return wrongCall("--json shows the overall status; leave out the job id")
+			}
 			store, err := state.NewSQLiteStore(stateDBPath)
 			if err != nil {
 				return fmt.Errorf("failed to open the state database (%s): %w", stateDBPath, err)
@@ -762,6 +870,8 @@ func newStatusCmd() *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&upgradeDBPath, "upgrade-db", config.Default().UpgradeDBPath, "path to the SQLite upgrade-progress database")
+	cmd.Flags().BoolVar(&asJSON, "json", false, "print the status document (archi.io/status/v1)")
 	cmd.Flags().StringVar(&stateDBPath, "state-db", config.Default().StateDBPath, "path to the SQLite state database")
 	return cmd
 }
@@ -962,7 +1072,7 @@ func newServeCmd() *cobra.Command {
 			httpServer := &http.Server{Addr: addr, Handler: server}
 
 			fmt.Printf("pgarchimigrator %s\n", version.Version)
-			fmt.Printf("Listening on %s (dashboard: http://localhost%s/)\n", addr, addr)
+			fmt.Printf("Listening on %s (dashboard: %s)\n", addr, dashboardURL(addr))
 
 			serveErrCh := make(chan error, 1)
 			go func() { serveErrCh <- httpServer.ListenAndServe() }()
@@ -995,6 +1105,14 @@ func newServeCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&autoSweep, "auto-sweep", true, "run internal/engines/postgresql/reaper's periodic sweep loop in the background while serving")
 	cmd.Flags().BoolVar(&secureCookies, "secure-cookies", false, "mark the session cookie Secure (set true once served behind HTTPS)")
 	return cmd
+}
+
+// dashboardURL turns a listen address, which may have no host, into a link.
+func dashboardURL(addr string) string {
+	if strings.HasPrefix(addr, ":") {
+		addr = "localhost" + addr
+	}
+	return "http://" + addr + "/"
 }
 
 // newAuthCmd groups authentication-related subcommands under `pgarchimigrator auth`.
@@ -1206,6 +1324,8 @@ func newUpgradeCmd() *cobra.Command {
 		Short: "Sync an entire database from an old PostgreSQL instance to a new one (major-version upgrade)",
 	}
 	cmd.AddCommand(newUpgradeStartCmd())
+	cmd.AddCommand(newUpgradeCutoverCmd())
+	cmd.AddCommand(newUpgradeAbortCmd())
 	cmd.AddCommand(newUpgradeStatusCmd())
 	cmd.AddCommand(newUpgradeListCmd())
 	return cmd
@@ -1219,18 +1339,23 @@ func newUpgradeStartCmd() *cobra.Command {
 		sourceReplicationDSN string
 		schemasRaw           string
 		tablesRaw            string
+		roles                string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "start",
-		Short: "Start a database upgrade — introspects, syncs, and validates every in-scope table, then stops (no cutover)",
-		Long: "Runs synchronously in the foreground, like apply-file — for a genuinely long-running\n" +
+		Short: "Copy a database to a new server and keep it in sync until the cutover",
+		Long: "Checks both servers, moves the whole schema, copies and compares every row, and leaves the\n" +
+			"new server following the old one. The application goes on working meanwhile. When this\n" +
+			"command has ended, `upgrade cutover` finishes the move.\n\n" +
+			"pg_dump and pg_restore of the new server's version have to be installed on this machine.\n\n" +
+			"Runs synchronously in the foreground, like apply-file — for a genuinely long-running\n" +
 			"upgrade, run this under your own process supervisor (systemd, nohup, tmux) rather\n" +
 			"than expecting this command itself to detach. Use `upgrade status` from another\n" +
 			"terminal to follow progress while this runs.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if sourceDSN == "" || targetDSN == "" {
-				return fmt.Errorf("--source-dsn and --target-dsn are both required")
+				return wrongCall("--source-dsn and --target-dsn are both required")
 			}
 
 			var schemas []string
@@ -1253,7 +1378,7 @@ func newUpgradeStartCmd() *cobra.Command {
 				}
 				schema, table, found := strings.Cut(t, ".")
 				if !found {
-					return fmt.Errorf("--tables entries must be schema.table (got %q)", t)
+					return wrongCall("--tables entries must be schema.table (got %q)", t)
 				}
 				tables = append(tables, upgrade.TableRef{SchemaName: schema, TableName: table})
 			}
@@ -1270,6 +1395,7 @@ func newUpgradeStartCmd() *cobra.Command {
 				TargetConnectionRef:  targetDSN,
 				SourceReplicationRef: sourceReplicationDSN,
 				Tables:               tables,
+				Roles:                upgrade.RolePolicy(roles),
 			}
 			if err := store.CreateJob(cmd.Context(), job); err != nil {
 				return fmt.Errorf("failed to create upgrade job: %w", err)
@@ -1283,8 +1409,10 @@ func newUpgradeStartCmd() *cobra.Command {
 				return fmt.Errorf("upgrade failed (phase: %s): %w", job.Phase, err)
 			}
 
-			fmt.Printf("\nUpgrade ready: %d/%d tables synced and verified.\n", job.TablesVerified, job.TablesTotal)
-			fmt.Println("This tool does not perform cutover — repointing application traffic at the new instance is a separate, deliberate step.")
+			fmt.Printf("\nUpgrade ready: %d/%d tables synced and verified. The target keeps following the source.\n", job.TablesVerified, job.TablesTotal)
+			printUpgradeNotes(job.Notes)
+			fmt.Printf("\nFinish the move with:  pgarchimigrator upgrade cutover %s\nGive it up with:       pgarchimigrator upgrade abort %s\n", job.ID, job.ID)
+			fmt.Println("Until then the source keeps write-ahead log whenever the target is not reachable.")
 			return nil
 		},
 	}
@@ -1298,7 +1426,85 @@ func newUpgradeStartCmd() *cobra.Command {
 			"reach it via the Docker network's own hostname like pg-logical:5432). Defaults to --source-dsn if not set.")
 	cmd.Flags().StringVar(&schemasRaw, "schemas", "", "comma-separated schemas to include (default: every schema on the source instance)")
 	cmd.Flags().StringVar(&tablesRaw, "tables", "", "comma-separated schema.table pairs for table-level scoping — takes precedence over --schemas when set")
+	cmd.Flags().StringVar(&roles, "roles", string(upgrade.RolesRequire),
+		"owners and permissions: \"require\" stops if the target lacks a role, \"create\" copies missing roles with their passwords, \"skip\" gives everything to the target user")
 	return cmd
+}
+
+func printUpgradeNotes(notes []string) {
+	if len(notes) == 0 {
+		return
+	}
+	fmt.Println("\nWhat you should know:")
+	for _, note := range notes {
+		fmt.Printf("  - %s\n", note)
+	}
+}
+
+// upgradeJobCmd is a command that works on one stored upgrade job.
+func upgradeJobCmd(use, short, long string, run func(cmd *cobra.Command, flow *upgrade.Flow, job *upgrade.Job) error) *cobra.Command {
+	var upgradeDBPath string
+	cmd := &cobra.Command{
+		Use: use, Short: short, Long: long, Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			store, err := upgrade.NewSQLiteStore(upgradeDBPath)
+			if err != nil {
+				return fmt.Errorf("failed to open the upgrade database (%s): %w", upgradeDBPath, err)
+			}
+			defer store.Close()
+			job, err := store.GetJob(cmd.Context(), args[0])
+			if err != nil {
+				return fmt.Errorf("failed to look up upgrade job %s: %w", args[0], err)
+			}
+			return run(cmd, &upgrade.Flow{Store: store, ConnectionProvider: upgrade.StaticConnectionProvider{}}, job)
+		},
+	}
+	cmd.Flags().StringVar(&upgradeDBPath, "upgrade-db", config.Default().UpgradeDBPath, "path to the SQLite upgrade-progress database")
+	return cmd
+}
+
+const cutoverExplanation = "A cutover stops writes on the source database and ends every session there, waits until the\n" +
+	"target holds the last change, sets the sequences, compares every table and removes the\n" +
+	"replication. The source stays read-only afterwards. If a step fails, the source takes writes\n" +
+	"again and the cutover can be repeated."
+
+func newUpgradeCutoverCmd() *cobra.Command {
+	var (
+		confirmed bool
+		options   upgrade.CutoverOptions
+	)
+	cmd := upgradeJobCmd("cutover <job-id>", "Finish a migration: stop writes on the source and let the target stand on its own", cutoverExplanation,
+		func(cmd *cobra.Command, flow *upgrade.Flow, job *upgrade.Job) error {
+			if !confirmed {
+				printUpgradeNotes(job.Notes)
+				return wrongCall("nothing was done.\n%s\nRepeat the command with --yes to start", cutoverExplanation)
+			}
+			began := time.Now()
+			if err := flow.Cutover(cmd.Context(), job, options); err != nil {
+				return fmt.Errorf("cutover failed: %w", err)
+			}
+			fmt.Printf("Cutover complete in %s. Point your application at the target now:\n  %s\n", time.Since(began).Round(time.Millisecond), upgrade.RedactDSN(job.TargetConnectionRef))
+			printUpgradeNotes(job.Notes)
+			fmt.Println("\nThe source is read-only. To go back to it, before anything was written to the target:")
+			fmt.Println("  ALTER DATABASE <name> RESET default_transaction_read_only;")
+			return nil
+		})
+	cmd.Flags().BoolVar(&confirmed, "yes", false, "start the cutover; without it the command only explains what would happen")
+	cmd.Flags().DurationVar(&options.Timeout, "timeout", upgrade.DefaultCutoverTimeout, "give up and open the source again after this time")
+	cmd.Flags().BoolVar(&options.SkipVerification, "skip-verification", false, "leave out the final comparison of every row, for a shorter interruption on a large database")
+	return cmd
+}
+
+func newUpgradeAbortCmd() *cobra.Command {
+	return upgradeJobCmd("abort <job-id>", "Give a migration up and remove its replication from the source",
+		"Removes the replication slot and publication from the source and the subscription from the\ntarget. What was already copied stays on the target.",
+		func(cmd *cobra.Command, flow *upgrade.Flow, job *upgrade.Job) error {
+			if err := flow.Abort(cmd.Context(), job); err != nil {
+				return err
+			}
+			fmt.Printf("Upgrade job %s is aborted. The source is as it was before.\n", job.ID)
+			return nil
+		})
 }
 
 func newUpgradeStatusCmd() *cobra.Command {
@@ -1336,6 +1542,7 @@ func newUpgradeStatusCmd() *cobra.Command {
 				}
 				fmt.Println(line)
 			}
+			printUpgradeNotes(job.Notes)
 			return nil
 		},
 	}

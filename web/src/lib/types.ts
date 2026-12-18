@@ -284,10 +284,16 @@ export type UpgradePhase =
   | "INTROSPECTING"
   | "SCHEMA_CREATED"
   | "SYNCING"
+  | "FINISHING_SCHEMA"
   | "VALIDATING"
   | "READY"
+  | "CUTTING_OVER"
+  | "CUT_OVER"
   | "FAILED"
   | "ABORTED";
+
+// What to do with owners and permissions; mirrors upgrade.RolePolicy.
+export type RolePolicy = "require" | "create" | "skip";
 
 // Mirrors internal/engines/postgresql/upgrade.Job — note this has NO JSON tags on the Go
 // side (see that struct's own field list), so field names arrive
@@ -307,6 +313,8 @@ export interface UpgradeJob {
   // the checkbox picker — matching the Go side's own zero values.
   SourceReplicationRef: string;
   Tables: TableRef[] | null;
+  Roles?: RolePolicy | "";
+  Notes?: string[] | null;
   LastError: string;
   CreatedAt: string;
   UpdatedAt: string;
@@ -368,5 +376,6 @@ export interface StartUpgradeRequest {
   // schemas (see internal/engines/postgresql/upgrade.Job.Tables' own doc comment): the
   // checkbox picker always sends one or the other, never both.
   tables?: TableRef[];
+  roles?: RolePolicy;
 }
 

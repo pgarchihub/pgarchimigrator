@@ -32,7 +32,15 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$REPO_ROOT/dist}"
-PRODUCT_VERSION="${PRODUCT_VERSION:-2.0.0}"
+# The version in archi-product.json. The release workflow passes its tag,
+# which has to name the same version; a leading "v" is dropped.
+SOURCE_VERSION="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['metadata']['productVersion'])" "$REPO_ROOT/archi-product.json")"
+PRODUCT_VERSION="${PRODUCT_VERSION:-$SOURCE_VERSION}"
+PRODUCT_VERSION="${PRODUCT_VERSION#v}"
+if [ "$PRODUCT_VERSION" != "$SOURCE_VERSION" ]; then
+  echo "the tag says $PRODUCT_VERSION, archi-product.json says $SOURCE_VERSION" >&2
+  exit 1
+fi
 mkdir -p "$OUT_DIR"
 
 usage() {
@@ -83,6 +91,9 @@ build_portable_package() {
   # the runner (none, on a fresh one), which is why this failed with
   # "Cannot find module 'react'" and similar errors rather than an
   # actual build problem.
+  # SKIP_WEB_BUILD=1 reuses the frontend of an earlier run, for building
+  # several platforms in a row.
+  if [ "${SKIP_WEB_BUILD:-}" != "1" ]; then
   (cd "$REPO_ROOT/web" && npm ci)
   # Not redirected to /dev/null (deliberately) — a silent frontend build
   # failure here previously produced nothing more diagnosable than
@@ -90,16 +101,19 @@ build_portable_package() {
   (cd "$REPO_ROOT/web" && npm run build)
   rm -rf "$REPO_ROOT/internal/api/webapp"/*
   cp -r "$REPO_ROOT/web/dist"/* "$REPO_ROOT/internal/api/webapp/"
+  fi
 
   echo "==> Cross-compiling for $goos/$goarch"
-  (cd "$REPO_ROOT" && GOOS="$goos" GOARCH="$goarch" go build \
+  # CGO_ENABLED=0, as in the Dockerfile: a static binary that does not
+  # depend on the C library of the machine it was built on.
+  (cd "$REPO_ROOT" && CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build \
     -ldflags="-s -w -X github.com/pgarchihub/pgarchimigrator/internal/version.Version=v${PRODUCT_VERSION}" \
     -o "$pkg_dir/bin/$binary_name" \
     ./cmd/pgarchimigrator)
 
   echo "==> Assembling package contents"
   cp "$REPO_ROOT/deploy/manifests/pgarchimigrator.json" "$pkg_dir/manifest.json"
-  cp "$REPO_ROOT/internal/api/ecosystemmanifest/archi-product-manifest.yaml" "$pkg_dir/contracts/capabilities.yaml"
+  cp "$REPO_ROOT/archi-product.json" "$pkg_dir/contracts/archi-product.json"
   cp "$REPO_ROOT/LICENSE" "$pkg_dir/licenses/" 2>/dev/null || true
   echo "pgArchiMigrator — see licenses/ for third-party attributions once generate-sbom.* exists (deferred, see deploy/release-channels.json)" > "$pkg_dir/NOTICE"
 

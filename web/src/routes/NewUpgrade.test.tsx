@@ -24,7 +24,7 @@ vi.mock("../lib/api", () => ({
 
 import { api, ApiError } from "../lib/api";
 import { AuthProvider } from "../lib/auth";
-import NewUpgrade from "./NewUpgrade";
+import NewUpgrade, { chosenScope } from "./NewUpgrade";
 
 function renderScreen() {
   return render(
@@ -315,5 +315,22 @@ describe("NewUpgrade", () => {
     await user.click(screen.getByRole("button", { name: /view existing schemas & tables/i }));
 
     expect(await screen.findByText("could not connect to target")).toBeInTheDocument();
+  });
+});
+
+describe("chosenScope", () => {
+  const schemas = [
+    { name: "public", tables: ["orders", "customers"] },
+    { name: "billing", tables: ["invoices"] },
+  ];
+
+  it("sends the whole database when everything is selected", () => {
+    expect(chosenScope(schemas, new Set(["public.orders", "public.customers", "billing.invoices"]))).toEqual({});
+  });
+  it("sends whole schemas, so that their functions and views come along", () => {
+    expect(chosenScope(schemas, new Set(["public.orders", "public.customers"]))).toEqual({ schemas: ["public"] });
+  });
+  it("sends single tables otherwise", () => {
+    expect(chosenScope(schemas, new Set(["public.orders"]))).toEqual({ tables: [{ schema: "public", table: "orders" }] });
   });
 });

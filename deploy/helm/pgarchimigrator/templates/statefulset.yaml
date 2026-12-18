@@ -61,7 +61,7 @@ spec:
               protocol: TCP
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /readyz
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
@@ -76,6 +76,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            # The root file system is read-only; a database migration keeps
+            # the dumped schema (never rows) here while it runs.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

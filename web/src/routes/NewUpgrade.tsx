@@ -2,12 +2,30 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { buildDsn, emptyConnectionFields, isConnectionFieldsComplete, type ConnectionFields } from "../lib/dsn";
-import type { IntrospectedSchema, TableRef } from "../lib/types";
+import type { IntrospectedSchema, RolePolicy, TableRef } from "../lib/types";
 import { Button } from "../ui/Button";
 import { Card, CardBody, CardHeader } from "../ui/Card";
 import { ConnectionFieldsInput } from "../ui/ConnectionFields";
 import { SchemaTablePicker, tableKey } from "../ui/SchemaTablePicker";
 import { TextField } from "../ui/TextField";
+
+// chosenScope turns the checkboxes into the widest scope they describe. A
+// whole database or schema also brings its functions, types and views; a
+// list of tables brings the tables only.
+export function chosenScope(
+  schemas: IntrospectedSchema[],
+  selected: Set<string>,
+): { schemas?: string[]; tables?: TableRef[] } {
+  const chosen = schemas.map((schema) => ({
+    name: schema.name,
+    all: schema.tables.length,
+    tables: schema.tables.filter((table) => selected.has(tableKey(schema.name, table))),
+  }));
+  if (chosen.every((s) => s.tables.length === s.all)) return {};
+  const used = chosen.filter((s) => s.tables.length > 0);
+  if (used.every((s) => s.tables.length === s.all)) return { schemas: used.map((s) => s.name) };
+  return { tables: used.flatMap((s) => s.tables.map((table) => ({ schema: s.name, table }))) };
+}
 
 export default function NewUpgrade() {
   const navigate = useNavigate();
@@ -36,10 +54,12 @@ export default function NewUpgrade() {
   const [targetIntrospecting, setTargetIntrospecting] = useState(false);
   const [targetIntrospectError, setTargetIntrospectError] = useState<string | null>(null);
 
+  const [roles, setRoles] = useState<RolePolicy>("require");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = isConnectionFieldsComplete(source) && isConnectionFieldsComplete(target);
+  const nothingSelected = introspectedSchemas !== null && selectedTables.size === 0;
+  const canSubmit = isConnectionFieldsComplete(source) && isConnectionFieldsComplete(target) && !nothingSelected;
   const totalTableCount = introspectedSchemas?.reduce((sum, s) => sum + s.tables.length, 0) ?? 0;
 
   async function handleIntrospect() {
@@ -100,20 +120,10 @@ export default function NewUpgrade() {
         ? buildDsn({ ...source, host: replicationHost.trim(), port: replicationPort.trim() || source.port })
         : undefined;
 
-      // Mutually exclusive with schemas, matching
-      // internal/engines/postgresql/upgrade.Job.Tables' own doc comment: once schemas have
-      // been fetched, the checkbox selection is ALWAYS what's sent —
-      // even if every box happens to be checked, this still goes as an
-      // explicit table list rather than falling back to schemas, so
-      // "fetch, then submit without touching anything" behaves exactly
-      // as the visible checkboxes promise.
       let tables: TableRef[] | undefined;
       let schemas: string[] | undefined;
       if (introspectedSchemas) {
-        tables = [...selectedTables].map((key) => {
-          const [schema, table] = key.split(/\.(.*)/s);
-          return { schema, table };
-        });
+        ({ schemas, tables } = chosenScope(introspectedSchemas, selectedTables));
       } else {
         const parsed = schemasRaw
           .split(",")
@@ -128,6 +138,7 @@ export default function NewUpgrade() {
         schemas,
         tables,
         sourceReplicationDsn,
+        roles,
       });
       // 202 Accepted — the upgrade itself runs in the background (see
       // api.startUpgrade's own doc comment); navigate straight to the
@@ -144,10 +155,9 @@ export default function NewUpgrade() {
       <div>
         <h1 className="text-lg font-medium text-ink-800">Start a database migration</h1>
         <p className="text-sm text-ink-500">
-          Introspects the source, recreates every in-scope table on the target, syncs via
-          PostgreSQL's own logical replication, and validates row-for-row. This tool does not
-          perform cutover — repointing application traffic at the new instance is a separate,
-          deliberate step you take afterward. Works equally well for moving to a new PostgreSQL
+          Checks both servers, moves the schema, copies every row and compares it, and keeps the
+          target in sync while your application goes on working. You decide when to cut over.
+          Works equally well for moving to a new PostgreSQL
           version, a different host, or a different cloud provider — the source and target don't
           need to be different versions.
         </p>
@@ -316,6 +326,23 @@ export default function NewUpgrade() {
               )}
             </div>
 
+            <div>
+              <label htmlFor="field-roles" className="mb-1 block text-xs font-medium text-ink-600">
+                Owners and permissions
+              </label>
+              <select
+                id="field-roles"
+                value={roles}
+                onChange={(e) => setRoles(e.target.value as RolePolicy)}
+                className="w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800"
+              >
+                <option value="require">Stop if the target lacks a role (nothing is changed)</option>
+                <option value="create">Copy missing roles to the target, passwords included</option>
+                <option value="skip">Leave them out; everything belongs to the target user</option>
+              </select>
+            </div>
+
+            {nothingSelected && <p className="text-sm text-coral-600">Select at least one table.</p>}
             {error && <p className="text-sm text-coral-600">{error}</p>}
 
             <div className="flex justify-end gap-2 pt-2">

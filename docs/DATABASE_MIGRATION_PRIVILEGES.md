@@ -77,6 +77,15 @@ This is a server configuration parameter that **no application user
 can change via SQL** — it must be set by the **database
 administrator/infrastructure owner**, and usually requires a restart.
 
+### 2.5. The Cutover and `--roles`
+
+- The cutover runs `ALTER DATABASE ... SET` on the source, which needs the
+  database's **owner**, and ends other sessions, which needs membership in
+  their roles or in `pg_signal_backend` (a superuser to end a superuser's).
+- `--roles create` reads password hashes from `pg_authid` on the source,
+  which needs a **superuser**, and needs `CREATEROLE` on the target. Managed
+  providers do not allow the first; create the roles yourself there.
+
 ## 3. Status on Common Managed Providers
 
 ### 3.1. AWS RDS for PostgreSQL
@@ -130,8 +139,8 @@ administrator/infrastructure owner**, and usually requires a restart.
    broad privileges on the source at all.
 3. **`wal_level = logical` is always a prerequisite** — this isn't
    something the tool itself can configure; it's a step the user needs
-   to handle **beforehand**. There is currently **no** preflight check
-   in the application that verifies or explains this (see Section 5).
+   to handle **beforehand**. A database migration checks it before it
+   changes anything.
 4. **When you get a connection error**, distinguishing whether it's a
    "network reachability" issue (see `SourceReplicationRef`) or a
    "missing privilege" issue currently falls to **the user themselves**
@@ -145,12 +154,9 @@ This document **only documents the current state** — the following
 have not been implemented yet; this document itself can serve as the
 rationale/starting point for them:
 
-- **Preflight privilege checks**: before starting a database
-  migration/upgrade, check **in advance** whether the required
-  privileges (role memberships, `wal_level`) exist on both source and
-  target, and give a **specific, actionable** error if not (similar to
-  today's `isConnectionFailureErr`/`isDuplicateTableErr` pattern, but
-  BEFORE attempting the connection).
+- **Preflight privilege checks**: a database migration checks
+  `wal_level`, free replication slots, roles and extensions in advance,
+  but not yet the role memberships in Section 2.
 - **Version-specific error enrichment**: when a `CREATE SUBSCRIPTION`
   "permission denied" error occurs, check the target's PostgreSQL
   version and add a hint like "superuser is required before PG 16."

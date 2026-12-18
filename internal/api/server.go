@@ -25,7 +25,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/pgarchihub/pgarchimigrator/internal/api/ecosystemmanifest"
+	"github.com/pgarchihub/pgarchimigrator"
+	"github.com/pgarchihub/pgarchimigrator/internal/attention"
 	"github.com/pgarchihub/pgarchimigrator/internal/auth"
 	"github.com/pgarchihub/pgarchimigrator/internal/ecosystem"
 	"github.com/pgarchihub/pgarchimigrator/internal/engines/postgresql/catalog"
@@ -175,8 +176,29 @@ func NewServer(
 
 // ServeHTTP makes Server itself an http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if handler, pattern := s.mux.Handler(r); pattern == "" {
+		// The router's own plain-text 404 or 405; its headers (Allow) stay.
+		status := statusOnly{header: w.Header(), status: http.StatusOK}
+		handler.ServeHTTP(&status, r)
+		if status.status >= http.StatusBadRequest {
+			w.Header().Del("Content-Type")
+			w.Header().Del("X-Content-Type-Options")
+			writeError(w, status.status, errors.New(strings.ToLower(http.StatusText(status.status))))
+			return
+		}
+	}
 	s.mux.ServeHTTP(w, r)
 }
+
+// statusOnly notes the status of an answer and drops its text.
+type statusOnly struct {
+	header http.Header
+	status int
+}
+
+func (s *statusOnly) Header() http.Header         { return s.header }
+func (s *statusOnly) Write(p []byte) (int, error) { return len(p), nil }
+func (s *statusOnly) WriteHeader(status int)      { s.status = status }
 
 // protect wraps a handler behind auth.RequireAuth + auth.RequireRole,
 // converting the resulting http.Handler back into the plain
@@ -188,6 +210,8 @@ func (s *Server) protect(minRole auth.Role, h http.HandlerFunc) http.HandlerFunc
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.mux.HandleFunc("GET /readyz", s.handleReady)
+	s.mux.HandleFunc("GET /api/v1/status", s.handleAttention())
 	// Public — the whole point is letting the login/setup screens show
 	// which build is actually running without needing to be signed in
 	// first (useful for support requests: "what version are you on").
@@ -225,6 +249,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/upgrades", s.protect(auth.RoleAdmin, s.handleStartUpgrade))
 	s.mux.HandleFunc("POST /api/upgrades/introspect-source", s.protect(auth.RoleAdmin, s.handleIntrospectUpgradeSource))
 	s.mux.HandleFunc("POST /api/upgrades/{id}/retry", s.protect(auth.RoleAdmin, s.handleRetryUpgrade))
+	s.mux.HandleFunc("POST /api/upgrades/{id}/cutover", s.protect(auth.RoleAdmin, s.handleCutoverUpgrade))
+	s.mux.HandleFunc("POST /api/upgrades/{id}/abort", s.protect(auth.RoleAdmin, s.handleAbortUpgrade))
 	s.mux.HandleFunc("GET /api/upgrades", s.protect(auth.RoleViewer, s.handleListUpgrades))
 	s.mux.HandleFunc("GET /api/upgrades/{id}", s.protect(auth.RoleViewer, s.handleGetUpgrade))
 	s.mux.HandleFunc("POST /api/migrations/preview", s.protect(auth.RoleViewer, s.handlePreviewMigration))
@@ -286,26 +312,78 @@ func (s *Server) routes() {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "product": version.Product, "version": version.Number()})
+}
+
+// handleReady says whether the product can do its work. Nobody signs in
+// for it, so it names what is wrong and keeps the reason for the log.
+func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	type check struct {
+		Name    string `json:"name"`
+		Status  string `json:"status"`
+		Message string `json:"message,omitempty"`
+	}
+	checks := []check{{Name: "database", Status: "not-configured"}, {Name: "state-store", Status: "ok"}}
+	if s.Pool != nil {
+		checks[0].Status = "ok"
+		if err := s.Pool.Ping(ctx); err != nil {
+			log.Printf("readiness: database: %v", err)
+			checks[0].Status, checks[0].Message = "failed", "The database does not answer."
+		}
+	}
+	if _, err := s.Store.ListAll(ctx); err != nil {
+		log.Printf("readiness: state store: %v", err)
+		checks[1].Status, checks[1].Message = "failed", "The state store cannot be read."
+	}
+	status, code := "ready", http.StatusOK
+	for _, c := range checks {
+		if c.Status != "ok" {
+			status, code = "not-ready", http.StatusServiceUnavailable
+		}
+	}
+	writeJSON(w, code, map[string]any{"status": status, "product": version.Product, "version": version.Number(), "checks": checks})
+}
+
+// handleAttention returns the status document, to a person signed in to
+// the dashboard or to a program with a service token.
+func (s *Server) handleAttention() http.HandlerFunc {
+	show := func(w http.ResponseWriter, r *http.Request) {
+		jobs, err := s.Store.ListAll(r.Context())
+		var upgrades []*upgrade.Job
+		if err == nil && s.UpgradeStore != nil {
+			upgrades, err = s.UpgradeStore.ListJobs(r.Context())
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, attention.Report(time.Now(), jobs, upgrades))
+	}
+	person := s.protect(auth.RoleViewer, show)
+	program := serviceauth.RequireBearer(s.ServiceAuth, serviceauth.RequireScope("pgarchimigrator.read", http.HandlerFunc(show)))
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.ServiceAuth != nil && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+			program.ServeHTTP(w, r)
+			return
+		}
+		person(w, r)
+	}
 }
 
 func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"version": version.Version})
 }
 
-// handleManifest serves this product's Archi Product Manifest — see
-// internal/api/ecosystemmanifest's own doc comment for why the YAML
-// content is embedded rather than read from a filesystem path, and
-// AC-PF-003 Section 8.2 for the registration flow this endpoint exists
-// to support (ArchiConsole fetches this to learn what pgArchiMigrator
-// can do, before any trust relationship exists yet — so, like
-// /healthz and /api/version above, this is deliberately NOT behind
-// s.protect: a product can't authenticate against an ecosystem it
-// hasn't been discovered by yet).
+// handleManifest serves archi-product.json. ArchiConsole reads it to learn
+// what this product can do before any trust between them exists, so nobody
+// signs in for it.
 func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+	// JSON is valid YAML too, which is what this endpoint used to send.
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(ecosystemmanifest.Raw()))
+	_, _ = w.Write(pgarchimigrator.Manifest)
 }
 
 // handleOAuthToken implements the OAuth2 client_credentials grant's
@@ -499,7 +577,7 @@ func (s *Server) handleEcosystemStartMigration(w http.ResponseWriter, r *http.Re
 // handleEcosystemStartUpgrade is handleEcosystemStartMigration's own
 // upgrade counterpart — same OAuth2 Bearer auth (RequireScope
 // "pgarchimigrator.upgrade", not "pgarchimigrator.migrate" — see
-// archi-product-manifest.yaml's own capability entry for
+// archi-product.json's own capability entry for
 // migration.postgresql.database.upgrade), same 202 Accepted + operation
 // reference shape, same request body shape as
 // handleStartUpgrade's cookie-authenticated equivalent.
@@ -1446,7 +1524,10 @@ func writeError(w http.ResponseWriter, status int, err error) {
 		log.Printf("internal error: %v", err)
 		msg = "an internal error occurred; check server logs for details"
 	}
-	writeJSON(w, status, map[string]string{"error": msg})
+	writeJSON(w, status, map[string]any{
+		"title": http.StatusText(status), "status": status, "detail": msg,
+		"error": msg, // what clients read before 2.2
+	})
 }
 
 // Shutdown is a thin passthrough kept for symmetry with http.Server's

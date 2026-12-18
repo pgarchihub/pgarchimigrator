@@ -26,12 +26,12 @@ RUN npm run build
 # with "requires go >= 1.25.0 (running go 1.22.x; GOTOOLCHAIN=local)" — the
 # official Docker Go images set GOTOOLCHAIN=local, so they will NOT
 # auto-download a newer toolchain the way a developer's local `go` command
-# might. The patch-level pin here (1.26.6, not just 1.26) matters beyond
+# might. The patch-level pin here (1.26.12, not just 1.26) matters beyond
 # just pgx's own minimum — see go.mod's own comment on why: govulncheck's
 # CI job scans the exact stdlib version this resolves to, and go1.26.0
-# itself carries known CVEs that 1.26.6 patches. Keep this in sync with
+# itself carries known CVEs that 1.26.12 patches. Keep this in sync with
 # go.mod's `go` directive whenever either changes.
-FROM golang:1.26.6 AS build
+FROM golang:1.26.12 AS build
 
 # VERSION is injected into the binary via -ldflags below (see
 # internal/version's doc comment for the full reasoning) — passed at
@@ -70,12 +70,16 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     ./cmd/pgarchimigrator
 
 # --- Runtime stage -------------------------------------------------------
-# distroless/static includes CA certificates (needed for TLS connections
-# to managed PostgreSQL services) and a minimal /etc/passwd with a
-# non-root "nonroot" user, but no shell, package manager, or other attack
-# surface — appropriate for a fully static Go binary with no other runtime
-# dependencies.
-FROM gcr.io/distroless/static-debian12:nonroot
+# A database migration runs PostgreSQL's own pg_dump and pg_restore, so the
+# image carries the client tools of three major versions: PostgreSQL 16
+# tools also serve older targets, 17 and 18 their own version. The user
+# keeps the id 65532 it had in the images before 2.2, so that existing
+# /data volumes stay writable.
+FROM alpine:3.23
+RUN apk add --no-cache ca-certificates postgresql16-client postgresql17-client postgresql18-client \
+    && addgroup -g 65532 nonroot \
+    && adduser -D -H -u 65532 -G nonroot nonroot \
+    && mkdir /data && chown 65532:65532 /data
 
 # IMPORTANT (TR-13): pgArchiMigrator's state store (internal/state,
 # SQLite-backed) is explicitly single-instance only — running more than
@@ -89,7 +93,8 @@ VOLUME ["/data"]
 
 COPY --from=build /out/pgarchimigrator /usr/local/bin/pgarchimigrator
 
-USER nonroot:nonroot
+# A number, so that Kubernetes can check runAsNonRoot.
+USER 65532:65532
 
 EXPOSE 8080
 

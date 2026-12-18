@@ -40,7 +40,7 @@ func NewSource(instanceID string) string {
 // comment on Envelope.EventType for the <product>.<domain>.
 // <past-tense-event>.v<major> naming convention this follows (AC-PF-003
 // Section 11.3). "migration" is this product's one lifecycle domain
-// today (matches archi-product-manifest.yaml's spec.lifecycleDomains).
+// today (matches archi-product.json's spec.lifecycleDomains).
 //
 // The four coarse-grained types are published regardless of edition —
 // see entitlement.Checker's own doc comment for why Community gets

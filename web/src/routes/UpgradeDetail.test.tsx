@@ -8,6 +8,8 @@ vi.mock("../lib/api", () => ({
     me: vi.fn(),
     getUpgrade: vi.fn(),
     retryUpgrade: vi.fn(),
+    cutoverUpgrade: vi.fn(),
+    abortUpgrade: vi.fn(),
     setupRequired: vi.fn().mockResolvedValue({ required: false }),
     getVersion: vi.fn().mockResolvedValue({ version: "test" }),
   },
@@ -102,8 +104,24 @@ describe("UpgradeDetail", () => {
     vi.mocked(api.getUpgrade).mockResolvedValue(makeDetail({ Phase: "READY", TablesVerified: 2, TablesSynced: 2 }));
     renderScreen();
 
-    expect(await screen.findByText(/does not perform cutover/)).toBeInTheDocument();
+    expect(await screen.findByText(/keeps following the source/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/upgrade progress/i)).not.toBeInTheDocument();
+  });
+
+  it("cuts over only after the review was confirmed", async () => {
+    vi.mocked(api.me).mockResolvedValue({ id: "u1", email: "admin@test.local", role: "admin" });
+    vi.mocked(api.getUpgrade).mockResolvedValue(makeDetail({ Phase: "READY", Notes: ["Publications are not moved: p."] }));
+    vi.mocked(api.cutoverUpgrade).mockResolvedValue({ id: "upgrade_abc123" });
+    renderScreen();
+
+    expect(await screen.findByText("Publications are not moved: p.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /cut over…/i }));
+    expect(screen.getByText(/becomes read-only and every session on it ends/i)).toBeInTheDocument();
+    expect(api.cutoverUpgrade).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: /stop writes and cut over/i }));
+    expect(api.cutoverUpgrade).toHaveBeenCalledWith("upgrade_abc123", false);
+    expect(await screen.findByText(/the cutover is running/i)).toBeInTheDocument();
   });
 
   it("shows a placeholder message while still introspecting and no tables exist yet", async () => {

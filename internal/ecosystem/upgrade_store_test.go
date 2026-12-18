@@ -64,6 +64,9 @@ func (f *fakeUpgradeStore) UpdateJobPhaseWithError(ctx context.Context, jobID st
 func (f *fakeUpgradeStore) UpdateJobProgress(ctx context.Context, jobID string, tablesTotal, tablesSynced, tablesVerified int) error {
 	return nil
 }
+func (f *fakeUpgradeStore) UpdateJobNotes(ctx context.Context, jobID string, notes []string) error {
+	return nil
+}
 func (f *fakeUpgradeStore) CreateTable(ctx context.Context, table *upgrade.Table) error { return nil }
 func (f *fakeUpgradeStore) ListTables(ctx context.Context, jobID string) ([]*upgrade.Table, error) {
 	return nil, nil

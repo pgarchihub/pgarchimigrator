@@ -1,0 +1,165 @@
+{
+  "schemaVersion": "archi.io/product-manifest/v1",
+  "kind": "ArchiProduct",
+  "metadata": {
+    "productId": "pgarchimigrator",
+    "displayName": "pgArchiMigrator",
+    "productVersion": "2.2.0",
+    "manifestVersion": "1.1.0",
+    "description": "Zero-downtime PostgreSQL schema changes and database migrations"
+  },
+  "spec": {
+    "lifecycleDomains": [
+      "migration"
+    ],
+    "capabilities": [
+      {
+        "id": "migration.postgresql.schema.assess",
+        "version": "1.0.0",
+        "resourceTypes": [
+          "migration.postgresql.job"
+        ],
+        "operations": [
+          "read"
+        ],
+        "stability": "stable",
+        "edition": [
+          "community",
+          "enterprise",
+          "cloud"
+        ]
+      },
+      {
+        "id": "migration.postgresql.schema.migrate",
+        "version": "1.0.0",
+        "resourceTypes": [
+          "migration.postgresql.job"
+        ],
+        "operations": [
+          "create",
+          "execute"
+        ],
+        "stability": "stable",
+        "edition": [
+          "community",
+          "enterprise",
+          "cloud"
+        ],
+        "requiredScopes": [
+          "pgarchimigrator.migrate"
+        ]
+      },
+      {
+        "id": "migration.postgresql.schema.rollback",
+        "version": "1.0.0",
+        "resourceTypes": [
+          "migration.postgresql.job"
+        ],
+        "operations": [
+          "execute"
+        ],
+        "stability": "stable",
+        "edition": [
+          "community",
+          "enterprise",
+          "cloud"
+        ],
+        "requiredScopes": [
+          "pgarchimigrator.migrate"
+        ]
+      },
+      {
+        "id": "migration.postgresql.database.upgrade",
+        "version": "1.0.0",
+        "resourceTypes": [
+          "migration.postgresql.upgrade-job"
+        ],
+        "operations": [
+          "create",
+          "execute",
+          "read"
+        ],
+        "stability": "beta",
+        "edition": [
+          "community",
+          "enterprise",
+          "cloud"
+        ],
+        "requiredScopes": [
+          "pgarchimigrator.upgrade"
+        ]
+      }
+    ],
+    "contracts": {
+      "api": {
+        "basePath": "/api/v1"
+      },
+      "events": {
+        "envelope": "archi.io/event-envelope/v1",
+        "types": [
+          "pgarchimigrator.migration.requested.v1",
+          "pgarchimigrator.migration.started.v1",
+          "pgarchimigrator.migration.completed.v1",
+          "pgarchimigrator.migration.failed.v1",
+          "pgarchimigrator.migration.rolledback.v1",
+          "pgarchimigrator.migration.phase_changed.v1",
+          "pgarchimigrator.upgrade.requested.v1",
+          "pgarchimigrator.upgrade.completed.v1",
+          "pgarchimigrator.upgrade.failed.v1",
+          "pgarchimigrator.upgrade.phase_changed.v1"
+        ]
+      },
+      "realtime": {
+        "transports": [
+          "sse"
+        ]
+      }
+    },
+    "resourceTypes": [
+      {
+        "type": "migration.postgresql.job",
+        "apiVersion": "pgarchimigrator.io/v1"
+      },
+      {
+        "type": "migration.postgresql.upgrade-job",
+        "apiVersion": "pgarchimigrator.io/v1"
+      }
+    ],
+    "actions": {
+      "discovery": "/api/v1/actions"
+    },
+    "console": {
+      "navigation": [
+        {
+          "label": "Migrations",
+          "route": "/integrations/pgarchimigrator/migrations"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "resource.database-platform.migrations",
+          "route": "/integrations/pgarchimigrator/migrations/{resourceId}",
+          "label": "Migration Details"
+        }
+      ]
+    },
+    "compatibility": {
+      "console": {
+        "minVersion": "0.1.0"
+      },
+      "eventEnvelope": {
+        "versions": [
+          1
+        ]
+      }
+    },
+    "security": {
+      "authMethods": [
+        "oauth2-client-credentials"
+      ],
+      "requiredScopes": [
+        "pgarchimigrator.read"
+      ]
+    }
+  }
+}
