@@ -166,7 +166,7 @@ function stepStatusIcon(label: string): ReactNode {
   switch (label) {
     case "Done":
       return (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 text-petrol-600" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 text-primary-600" aria-hidden="true">
           <circle cx="12" cy="12" r="10" fill="currentColor" />
           <path d="M7.5 12.5l3 3 6-6.5" stroke="white" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
@@ -174,7 +174,7 @@ function stepStatusIcon(label: string): ReactNode {
     case "Failed":
     case "Aborted":
       return (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 text-coral-600" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 text-danger-600" aria-hidden="true">
           <circle cx="12" cy="12" r="10" fill="currentColor" />
           <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="white" strokeWidth={2.2} strokeLinecap="round" />
         </svg>
@@ -186,7 +186,7 @@ function stepStatusIcon(label: string): ReactNode {
           height="14"
           viewBox="0 0 24 24"
           fill="none"
-          className="shrink-0 text-amber-500 motion-safe:animate-spin"
+          className="shrink-0 text-warn-500 motion-safe:animate-spin"
           aria-hidden="true"
         >
           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth={2.5} strokeOpacity={0.25} />
@@ -289,13 +289,13 @@ export default function MigrationDetail() {
   }
 
   if (loading) {
-    return <p className="text-sm text-ink-500">Loading migration…</p>;
+    return <p className="text-sm text-neutral-500">Loading migration…</p>;
   }
 
   if (error && !job) {
     return (
-      <Card className="border-coral-200 bg-coral-50">
-        <div className="px-5 py-4 text-sm text-coral-600">{error}</div>
+      <Card className="border-danger-200 bg-danger-50">
+        <div className="px-5 py-4 text-sm text-danger-600">{error}</div>
       </Card>
     );
   }
@@ -318,7 +318,7 @@ export default function MigrationDetail() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link to="/" className="text-sm text-ink-500 hover:text-petrol-700">
+        <Link to="/" className="text-sm text-neutral-500 hover:text-primary-700">
           ← All migrations
         </Link>
       </div>
@@ -330,9 +330,9 @@ export default function MigrationDetail() {
               the table itself is the headline, exactly as before this
               field existed. Either way nothing is lost: the qualified
               table name is always visible somewhere. */}
-          <h1 className="break-all text-lg font-medium text-ink-800">{hasName ? job.Name : qualifiedTable}</h1>
-          {hasName && <p className="break-all text-sm text-ink-500">{qualifiedTable}</p>}
-          <p className="font-mono text-xs text-ink-400">{job.JobID}</p>
+          <h1 className="break-all text-lg font-medium text-neutral-800">{hasName ? job.Name : qualifiedTable}</h1>
+          {hasName && <p className="break-all text-sm text-neutral-500">{qualifiedTable}</p>}
+          <p className="font-mono text-xs text-neutral-400">{job.JobID}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge tone={strategyTone(job.Strategy)}>{job.Strategy}</Badge>
@@ -347,8 +347,8 @@ export default function MigrationDetail() {
       </div>
 
       {error && (
-        <Card className="border-coral-200 bg-coral-50">
-          <div className="px-5 py-4 text-sm text-coral-600">{error}</div>
+        <Card className="border-danger-200 bg-danger-50">
+          <div className="px-5 py-4 text-sm text-danger-600">{error}</div>
         </Card>
       )}
 
@@ -365,17 +365,17 @@ export default function MigrationDetail() {
           return (
             <Card>
               <CardHeader>
-                <span className="text-sm font-medium text-ink-700">Health summary</span>
+                <span className="text-sm font-medium text-neutral-700">Health summary</span>
               </CardHeader>
               <CardBody className="flex flex-col gap-2">
                 {checks.map((c) => (
                   <div key={c.label} className="flex items-start gap-2">
-                    <span className={c.status === "pass" ? "text-petrol-600" : "text-coral-600"}>
+                    <span className={c.status === "pass" ? "text-primary-600" : "text-danger-600"}>
                       {c.status === "pass" ? "✓" : "⚠"}
                     </span>
                     <div className="flex flex-col">
-                      <span className="text-sm text-ink-700">{c.label}</span>
-                      <span className="text-xs text-ink-400">{c.detail}</span>
+                      <span className="text-sm text-neutral-700">{c.label}</span>
+                      <span className="text-xs text-neutral-400">{c.detail}</span>
                     </div>
                   </div>
                 ))}
@@ -392,16 +392,16 @@ export default function MigrationDetail() {
           so this is accurate even for a job that finished hours ago. */}
       <Card>
         <CardHeader>
-          <span className="text-sm font-medium text-ink-700">What this migration does</span>
+          <span className="text-sm font-medium text-neutral-700">What this migration does</span>
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
             <Badge tone="neutral">{job.Operation}</Badge>
-            <p className="text-sm text-ink-700">{job.OperationSummary}</p>
+            <p className="text-sm text-neutral-700">{job.OperationSummary}</p>
           </div>
 
           {job.Description && (
-            <p className="rounded-md bg-ink-50 px-3 py-2 text-sm text-ink-600">{job.Description}</p>
+            <p className="rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-600">{job.Description}</p>
           )}
 
           {/* Optional chaining is deliberate defense-in-depth, not just
@@ -415,10 +415,10 @@ export default function MigrationDetail() {
               instead of crashing again. */}
           {job.Statements?.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-400">SQL</p>
+              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-400">SQL</p>
               <div className="flex flex-col gap-1.5">
                 {job.Statements.map((s, i) => (
-                  <pre key={i} className="overflow-x-auto rounded-md bg-ink-900 px-3 py-2 font-mono text-xs text-ink-50">
+                  <pre key={i} className="overflow-x-auto rounded-md bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-50">
                     {s}
                   </pre>
                 ))}
@@ -430,8 +430,8 @@ export default function MigrationDetail() {
 
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <span className="text-sm font-medium text-ink-700">Progress</span>
-          <span className="font-mono text-sm text-ink-500">{Math.round(job.PercentComplete)}%</span>
+          <span className="text-sm font-medium text-neutral-700">Progress</span>
+          <span className="font-mono text-sm text-neutral-500">{Math.round(job.PercentComplete)}%</span>
         </CardHeader>
         <CardBody className="overflow-x-auto py-8">
           <PhaseTrack stages={job.Stages} />
@@ -446,12 +446,12 @@ export default function MigrationDetail() {
               load, never converge — this makes that visible DURING the
               migration instead of only after a long, silent wait. */}
           {job.ReplicationLagBytes !== undefined && (
-            <div className="mt-6 flex items-center justify-between rounded-md bg-ink-50 px-3 py-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-ink-400">
+            <div className="mt-6 flex items-center justify-between rounded-md bg-neutral-50 px-3 py-2">
+              <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
                 Replication lag
               </span>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm text-ink-700">{formatBytes(job.ReplicationLagBytes)}</span>
+                <span className="font-mono text-sm text-neutral-700">{formatBytes(job.ReplicationLagBytes)}</span>
                 <Badge tone={lagTrendDisplay(job.ReplicationLagTrend ?? "unknown").tone}>
                   {lagTrendDisplay(job.ReplicationLagTrend ?? "unknown").label}
                 </Badge>
@@ -470,7 +470,7 @@ export default function MigrationDetail() {
               SHADOW_TABLE migration's delta sync genuinely never
               converged under sustained heavy write load. */}
           {job.ReplicationLagGrowingForSeconds !== undefined && (
-            <p className="mt-3 rounded-md bg-coral-50 px-3 py-2 text-xs text-coral-700">
+            <p className="mt-3 rounded-md bg-danger-50 px-3 py-2 text-xs text-danger-700">
               Replication lag has been growing for{" "}
               {formatDuration(job.ReplicationLagGrowingForSeconds * 1000)} without a break — this migration may not
               converge under the current write load. Consider stopping it and retrying during a quieter period.
@@ -488,7 +488,7 @@ export default function MigrationDetail() {
               any latency you're seeing, not a claim that it's this
               migration's fault. */}
           {job.CheckpointPressureDetected && (
-            <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            <p className="mt-3 rounded-md bg-warn-50 px-3 py-2 text-xs text-warn-700">
               PostgreSQL's checkpoints are currently being forced more often than scheduled — this can cause brief
               latency spikes unrelated to this migration itself. Consider reviewing{" "}
               <code className="font-mono">max_wal_size</code> if this happens often.
@@ -505,22 +505,22 @@ export default function MigrationDetail() {
               there's nothing live left to measure, and any result
               already measured shows automatically below regardless. */}
           {!job.Terminal && (
-            <label className="mt-3 flex items-center gap-2 text-xs text-ink-500">
+            <label className="mt-3 flex items-center gap-2 text-xs text-neutral-500">
               <input
                 type="checkbox"
                 checked={measureImpact}
                 onChange={(e) => setMeasureImpact(e.target.checked)}
-                className="rounded border-ink-300 text-petrol-600 focus:ring-petrol-500"
+                className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
               />
               Measure this migration's impact on live query latency (adds a small extra query on each refresh)
             </label>
           )}
           {!job.Terminal && measureImpact && job.ImpactActiveQueries !== undefined && (
-            <div className="mt-2 flex items-center justify-between rounded-md bg-ink-50 px-3 py-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-ink-400">
+            <div className="mt-2 flex items-center justify-between rounded-md bg-neutral-50 px-3 py-2">
+              <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
                 Query impact on this table
               </span>
-              <span className="font-mono text-sm text-ink-700">
+              <span className="font-mono text-sm text-neutral-700">
                 {job.ImpactActiveQueries} active ·{" "}
                 {job.ImpactPeakQueryDurationSeconds !== undefined && (
                   <>peak {job.ImpactPeakQueryDurationSeconds.toFixed(2)}s</>
@@ -539,11 +539,11 @@ export default function MigrationDetail() {
               nothing to report, and this stays hidden rather than
               showing a misleading "0". */}
           {job.Terminal && job.ImpactPeakQueryDurationSeconds !== undefined && (
-            <div className="mt-3 flex items-center justify-between rounded-md bg-ink-50 px-3 py-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-ink-400">
+            <div className="mt-3 flex items-center justify-between rounded-md bg-neutral-50 px-3 py-2">
+              <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
                 Peak query impact during this migration
               </span>
-              <span className="font-mono text-sm text-ink-700">
+              <span className="font-mono text-sm text-neutral-700">
                 {job.ImpactPeakQueryDurationSeconds.toFixed(2)}s
               </span>
             </div>
@@ -556,9 +556,9 @@ export default function MigrationDetail() {
               that gap without duplicating the graphic's information
               incorrectly (same Stages data, just rendered as text). */}
           {!isZeroTime(job.CreatedAt) && (
-            <div className="mt-6 flex items-center justify-between border-t border-ink-100 pt-4">
-              <span className="text-xs font-medium uppercase tracking-wide text-ink-400">Steps</span>
-              <span className="font-mono text-xs text-ink-500">
+            <div className="mt-6 flex items-center justify-between border-t border-neutral-100 pt-4">
+              <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">Steps</span>
+              <span className="font-mono text-xs text-neutral-500">
                 {job.Terminal
                   ? formatDuration(new Date(job.UpdatedAt).getTime() - new Date(job.CreatedAt).getTime())
                   : formatDuration(Date.now() - new Date(job.CreatedAt).getTime())}
@@ -572,7 +572,7 @@ export default function MigrationDetail() {
                 <li key={s.Phase} className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-2">
                     <span className="flex w-3.5 shrink-0 items-center justify-center">{stepStatusIcon(label)}</span>
-                    <span className={s.Status === "PENDING" ? "text-ink-400" : "text-ink-700"}>
+                    <span className={s.Status === "PENDING" ? "text-neutral-400" : "text-neutral-700"}>
                       {s.Phase.replace(/_/g, " ")}
                     </span>
                   </span>
@@ -638,17 +638,17 @@ export default function MigrationDetail() {
       {job.ResourceStatus && job.ResourceStatus.length > 0 && (
         <Card>
           <CardHeader>
-            <span className="text-sm font-medium text-ink-700">Resources</span>
+            <span className="text-sm font-medium text-neutral-700">Resources</span>
           </CardHeader>
           <CardBody className="flex flex-col gap-2">
-            <p className="text-xs text-ink-400">
+            <p className="text-xs text-neutral-400">
               Checked directly against the database just now — not a record of what was supposed to happen.
             </p>
             {job.ResourceStatus.map((rs) => (
-              <div key={rs.name} className="flex items-center justify-between gap-3 rounded-md bg-ink-50 px-3 py-2">
+              <div key={rs.name} className="flex items-center justify-between gap-3 rounded-md bg-neutral-50 px-3 py-2">
                 <div className="flex min-w-0 flex-col">
-                  <span className="text-sm text-ink-700">{rs.name}</span>
-                  <span className="truncate font-mono text-xs text-ink-400">{rs.detail}</span>
+                  <span className="text-sm text-neutral-700">{rs.name}</span>
+                  <span className="truncate font-mono text-xs text-neutral-400">{rs.detail}</span>
                 </div>
                 <Badge tone={rs.exists ? "coral" : "success"}>{rs.exists ? "Still present" : "Cleaned up"}</Badge>
               </div>
@@ -658,24 +658,24 @@ export default function MigrationDetail() {
       )}
 
       {job.LastError && (
-        <Card className="border-coral-200 bg-coral-50">
-          <CardHeader className="border-coral-100">
-            <span className="text-sm font-medium text-coral-700">
+        <Card className="border-danger-200 bg-danger-50">
+          <CardHeader className="border-danger-100">
+            <span className="text-sm font-medium text-danger-700">
               {job.Failed ? "Failure reason" : "Last message"}
             </span>
           </CardHeader>
           <CardBody>
-            <p className="font-mono text-sm text-coral-600">{job.LastError}</p>
+            <p className="font-mono text-sm text-danger-600">{job.LastError}</p>
           </CardBody>
         </Card>
       )}
 
       {job.CurrentPhase === "ROLLBACK_WINDOW" && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warn-200 bg-warn-50">
           <CardBody className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-amber-600">Rollback window is open</p>
-              <p className="text-sm text-amber-600/80">
+              <p className="text-sm font-medium text-warn-600">Rollback window is open</p>
+              <p className="text-sm text-warn-600/80">
                 This migration will finalize automatically once the window closes.
               </p>
             </div>
@@ -696,7 +696,7 @@ export default function MigrationDetail() {
           <Button variant="secondary" onClick={handleRetry} disabled={retrying}>
             {retrying ? "Starting retry…" : "Retry this migration"}
           </Button>
-          <p className="mt-1.5 text-xs text-ink-400">
+          <p className="mt-1.5 text-xs text-neutral-400">
             Starts a new migration with the same table and operation — nothing to re-enter.
           </p>
         </div>

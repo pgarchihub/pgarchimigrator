@@ -47,12 +47,12 @@ export default function Setup() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <div className="mb-1 font-mono text-xs tracking-widest text-petrol-600">pgArchiMigrator</div>
-          <h1 className="text-xl font-medium text-ink-800">Welcome — let's set up your admin account</h1>
-          <p className="mt-2 text-sm text-ink-500">
+          <div className="mb-1 font-mono text-xs tracking-widest text-primary-600">pgArchiMigrator</div>
+          <h1 className="text-xl font-medium text-neutral-800">Welcome — let's set up your admin account</h1>
+          <p className="mt-2 text-sm text-neutral-500">
             This is a one-time step. Once created, you'll be signed in and ready to go.
           </p>
         </div>
@@ -85,7 +85,7 @@ export default function Setup() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
               {error && (
-                <p role="alert" className="text-sm text-coral-500">
+                <p role="alert" className="text-sm text-danger-600">
                   {error}
                 </p>
               )}

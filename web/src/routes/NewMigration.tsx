@@ -22,10 +22,10 @@ import { TextField } from "../ui/TextField";
 // grouping would blur a distinction those colors exist to protect
 // elsewhere in the app.
 const OPERATION_GROUPS: { label: string; colorClass: string; operations: Operation[] }[] = [
-  { label: "Table", colorClass: "text-petrol-800", operations: ["RENAME_TABLE", "PARTITION_TABLE"] },
+  { label: "Table", colorClass: "text-primary-800", operations: ["RENAME_TABLE", "PARTITION_TABLE"] },
   {
     label: "Column",
-    colorClass: "text-petrol-600",
+    colorClass: "text-primary-600",
     operations: [
       "ADD_COLUMN",
       "DROP_COLUMN",
@@ -37,7 +37,7 @@ const OPERATION_GROUPS: { label: string; colorClass: string; operations: Operati
       "ADD_CONSTRAINT",
     ],
   },
-  { label: "Index", colorClass: "text-petrol-400", operations: ["ADD_INDEX", "DROP_INDEX"] },
+  { label: "Index", colorClass: "text-primary-600", operations: ["ADD_INDEX", "DROP_INDEX"] },
 ];
 
 export interface FormState {
@@ -282,7 +282,7 @@ function useAsyncFetch<T>(fetcher: (() => Promise<T>) | null, deps: DependencyLi
 
 function RetryableError({ message, onRetry, label }: { message: string; onRetry: () => void; label: string }) {
   return (
-    <span className="text-xs text-coral-500">
+    <span className="text-xs text-danger-600">
       {message}{" "}
       <button
         type="button"
@@ -297,7 +297,7 @@ function RetryableError({ message, onRetry, label }: { message: string; onRetry:
 }
 
 const selectClasses =
-  "rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-800 focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500 disabled:bg-ink-50 disabled:text-ink-400";
+  "rounded-md border border-neutral-400 px-3 py-2 text-sm text-neutral-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-neutral-50 disabled:text-neutral-400";
 
 export default function NewMigration() {
   const { hasRole } = useAuth();
@@ -488,7 +488,7 @@ export default function NewMigration() {
   if (!hasRole("operator")) {
     return (
       <Card>
-        <div className="px-5 py-16 text-center text-sm text-ink-500">
+        <div className="px-5 py-16 text-center text-sm text-neutral-500">
           You need operator access to start migrations.
         </div>
       </Card>
@@ -500,8 +500,8 @@ export default function NewMigration() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-lg font-medium text-ink-800">New migration</h1>
-        <p className="text-sm text-ink-500">The exact SQL and any risks are shown live as you fill this in.</p>
+        <h1 className="text-lg font-medium text-neutral-800">New migration</h1>
+        <p className="text-sm text-neutral-500">The exact SQL and any risks are shown live as you fill this in.</p>
       </div>
 
       {/* Read-only — deliberately not an editable connection form. Every
@@ -517,27 +517,27 @@ export default function NewMigration() {
       {connectionQuery.data && (
         <Card>
           <CardBody className="flex flex-wrap items-center gap-x-8 gap-y-3">
-            <DatabaseIcon className="h-8 w-8 shrink-0 text-petrol-600" aria-hidden="true" />
+            <DatabaseIcon className="h-8 w-8 shrink-0 text-primary-600" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-ink-700">Hostname/IP</p>
-              <p className="font-mono text-sm text-ink-600">{connectionQuery.data.Host}</p>
+              <p className="text-xs font-bold text-neutral-700">Hostname/IP</p>
+              <p className="font-mono text-sm text-neutral-600">{connectionQuery.data.Host}</p>
             </div>
             <div>
-              <p className="text-xs font-bold text-ink-700">Port</p>
-              <p className="font-mono text-sm text-ink-600">{connectionQuery.data.Port}</p>
+              <p className="text-xs font-bold text-neutral-700">Port</p>
+              <p className="font-mono text-sm text-neutral-600">{connectionQuery.data.Port}</p>
             </div>
             <div>
-              <p className="text-xs font-bold text-ink-700">Username</p>
-              <p className="font-mono text-sm text-ink-600">{connectionQuery.data.Username}</p>
+              <p className="text-xs font-bold text-neutral-700">Username</p>
+              <p className="font-mono text-sm text-neutral-600">{connectionQuery.data.Username}</p>
             </div>
             <div>
-              <p className="text-xs font-bold text-ink-700">Database Name</p>
-              <p className="font-mono text-sm text-ink-600">{connectionQuery.data.Database}</p>
+              <p className="text-xs font-bold text-neutral-700">Database Name</p>
+              <p className="font-mono text-sm text-neutral-600">{connectionQuery.data.Database}</p>
             </div>
             <div>
-              <p className="text-xs font-bold text-ink-700">Database Engine/Version</p>
+              <p className="text-xs font-bold text-neutral-700">Database Engine/Version</p>
               {connectionQuery.data.PostgresVersion > 0 ? (
-                <p className="flex items-center gap-2 font-mono text-sm text-ink-600">
+                <p className="flex items-center gap-2 font-mono text-sm text-neutral-600">
                   <span title={connectionQuery.data.PostgresVersionString}>
                     PostgreSQL {connectionQuery.data.PostgresVersion}
                   </span>
@@ -557,7 +557,7 @@ export default function NewMigration() {
                   )}
                 </p>
               ) : (
-                <p className="text-sm text-ink-400">—</p>
+                <p className="text-sm text-neutral-400">—</p>
               )}
             </div>
           </CardBody>
@@ -570,7 +570,7 @@ export default function NewMigration() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium text-ink-700">Schema</span>
+                  <span className="text-sm font-medium text-neutral-700">Schema</span>
                   <select
                     value={form.schema}
                     onChange={(e) => handleSchemaChange(e.target.value)}
@@ -595,7 +595,7 @@ export default function NewMigration() {
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium text-ink-700">Table</span>
+                  <span className="text-sm font-medium text-neutral-700">Table</span>
                   <select
                     value={form.table}
                     onChange={(e) => handleTableChange(e.target.value)}
@@ -631,18 +631,18 @@ export default function NewMigration() {
               />
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Description</span>
+                <span className="text-sm font-medium text-neutral-700">Description</span>
                 <textarea
                   placeholder="optional — what is this migration for, and why now?"
                   value={form.description}
                   onChange={(e) => update("description", e.target.value)}
                   rows={2}
-                  className="resize-y rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500"
+                  className="resize-y rounded-md border border-neutral-400 px-3 py-2 text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Operation</span>
+                <span className="text-sm font-medium text-neutral-700">Operation</span>
                 <select
                   value={form.operation}
                   onChange={(e) => handleOperationChange(e.target.value as Operation)}
@@ -672,7 +672,7 @@ export default function NewMigration() {
 
               {columnDropdownNeeded && (
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium text-ink-700">
+                  <span className="text-sm font-medium text-neutral-700">
                     {form.operation === "RENAME_COLUMN"
                       ? "Current column name"
                       : form.operation === "ADD_FOREIGN_KEY"
@@ -735,7 +735,7 @@ export default function NewMigration() {
                     value={form.default}
                     onChange={(e) => update("default", e.target.value)}
                   />
-                  <label className="flex items-center gap-2 text-sm text-ink-700">
+                  <label className="flex items-center gap-2 text-sm text-neutral-700">
                     <input
                       type="checkbox"
                       checked={form.volatile_default}
@@ -794,7 +794,7 @@ export default function NewMigration() {
                     onChange={(e) => update("constraint_name", e.target.value)}
                   />
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-ink-700">Referenced table</span>
+                    <span className="text-sm font-medium text-neutral-700">Referenced table</span>
                     <select
                       value={form.referenced_table}
                       onChange={(e) => {
@@ -834,7 +834,7 @@ export default function NewMigration() {
                     </select>
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-ink-700">Referenced column</span>
+                    <span className="text-sm font-medium text-neutral-700">Referenced column</span>
                     <select
                       value={form.referenced_column}
                       onChange={(e) => update("referenced_column", e.target.value)}
@@ -861,7 +861,7 @@ export default function NewMigration() {
                           the common, correct choice — are marked so
                           they're easy to spot at a glance. */}
                       {referencedColumnsQuery.data?.map((c) => (
-                        <option key={c.Name} value={c.Name} className={c.IsPrimaryKey ? "text-petrol-700" : undefined}>
+                        <option key={c.Name} value={c.Name} className={c.IsPrimaryKey ? "text-primary-700" : undefined}>
                           {c.Name}
                           {c.IsPrimaryKey ? " — primary key" : ""}
                         </option>
@@ -876,7 +876,7 @@ export default function NewMigration() {
                     />
                   )}
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-ink-700">On delete</span>
+                    <span className="text-sm font-medium text-neutral-700">On delete</span>
                     <select
                       value={form.on_delete}
                       onChange={(e) => update("on_delete", e.target.value)}
@@ -912,7 +912,7 @@ export default function NewMigration() {
                     onChange={(e) => update("partition_column", e.target.value)}
                   />
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-ink-700">Partition strategy</span>
+                    <span className="text-sm font-medium text-neutral-700">Partition strategy</span>
                     <select
                       value={form.partition_strategy}
                       onChange={(e) => update("partition_strategy", e.target.value)}
@@ -924,7 +924,7 @@ export default function NewMigration() {
                     </select>
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-ink-700">Partition bounds (JSON)</span>
+                    <span className="text-sm font-medium text-neutral-700">Partition bounds (JSON)</span>
                     <textarea
                       placeholder={
                         form.partition_strategy === "LIST"
@@ -934,19 +934,19 @@ export default function NewMigration() {
                       value={form.partition_bounds_raw}
                       onChange={(e) => update("partition_bounds_raw", e.target.value)}
                       rows={3}
-                      className="resize-y rounded-md border border-ink-200 px-3 py-2 font-mono text-xs text-ink-800 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-petrol-500 focus:border-petrol-500"
+                      className="resize-y rounded-md border border-neutral-400 px-3 py-2 font-mono text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                     />
-                    <span className="text-xs text-ink-400">
+                    <span className="text-xs text-neutral-400">
                       Required for LIST partitioning. For RANGE, an alternative to the interval shortcut below.
                     </span>
                   </label>
                   {form.partition_strategy === "RANGE" && (
-                    <div className="flex flex-col gap-1.5 rounded-md border border-ink-100 bg-ink-50 p-3">
-                      <span className="text-xs font-medium uppercase tracking-wide text-ink-400">
+                    <div className="flex flex-col gap-1.5 rounded-md border border-neutral-100 bg-neutral-50 p-3">
+                      <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
                         Or generate bounds from a rule (RANGE only)
                       </span>
                       <label className="flex flex-col gap-1.5">
-                        <span className="text-sm font-medium text-ink-700">Interval</span>
+                        <span className="text-sm font-medium text-neutral-700">Interval</span>
                         <select
                           value={form.partition_interval}
                           onChange={(e) => update("partition_interval", e.target.value)}
@@ -972,12 +972,12 @@ export default function NewMigration() {
                       />
                     </div>
                   )}
-                  <label className="flex items-center gap-2 text-sm text-ink-700">
+                  <label className="flex items-center gap-2 text-sm text-neutral-700">
                     <input
                       type="checkbox"
                       checked={form.partition_include_default}
                       onChange={(e) => update("partition_include_default", e.target.checked)}
-                      className="rounded border-ink-300 text-petrol-600 focus:ring-petrol-500"
+                      className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
                     />
                     Add a DEFAULT partition (recommended unless your bounds are certainly exhaustive)
                   </label>
@@ -985,7 +985,7 @@ export default function NewMigration() {
               )}
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Strategy override</span>
+                <span className="text-sm font-medium text-neutral-700">Strategy override</span>
                 <select
                   value={form.strategy_override}
                   onChange={(e) => update("strategy_override", e.target.value)}
@@ -1019,7 +1019,7 @@ export default function NewMigration() {
                 </select>
               </label>
 
-              {submitError && <p className="text-sm text-coral-500">{submitError}</p>}
+              {submitError && <p className="text-sm text-danger-600">{submitError}</p>}
 
               <Button type="submit" disabled={submitting || !ready} className="mt-1">
                 {submitting ? "Starting…" : "Start migration"}
@@ -1032,11 +1032,11 @@ export default function NewMigration() {
           {form.schema && form.table && (
             <Card>
               <CardHeader className="flex items-center justify-between">
-                <span className="font-mono text-sm font-medium text-ink-700">
+                <span className="font-mono text-sm font-medium text-neutral-700">
                   {form.schema}.{form.table}
                 </span>
                 {columnsQuery.data && (
-                  <span className="text-xs text-ink-400">
+                  <span className="text-xs text-neutral-400">
                     {columnsQuery.data.length} column{columnsQuery.data.length === 1 ? "" : "s"}
                     {tableStatsQuery.data && (
                       <> · {formatRowCount(tableStatsQuery.data.EstimatedRowCount)} rows (est.)</>
@@ -1045,7 +1045,7 @@ export default function NewMigration() {
                 )}
               </CardHeader>
               <CardBody className="flex flex-col gap-4">
-                {columnsQuery.loading && <p className="text-sm text-ink-400">Loading columns…</p>}
+                {columnsQuery.loading && <p className="text-sm text-neutral-400">Loading columns…</p>}
                 {columnsQuery.error && (
                   <RetryableError message={columnsQuery.error} onRetry={columnsQuery.retry} label="columns" />
                 )}
@@ -1053,7 +1053,7 @@ export default function NewMigration() {
                   <div className="overflow-x-auto">
                     <table aria-label="Columns" className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-ink-100 text-left text-ink-400">
+                        <tr className="border-b border-neutral-100 text-left text-neutral-400">
                           <th className="py-1 pr-3 font-medium">Column</th>
                           <th className="py-1 pr-3 font-medium">Type</th>
                           <th className="py-1 pr-3 font-medium">Nullable</th>
@@ -1062,18 +1062,18 @@ export default function NewMigration() {
                       </thead>
                       <tbody>
                         {columnsQuery.data.map((c) => (
-                          <tr key={c.Name} className="border-b border-ink-50 last:border-0">
+                          <tr key={c.Name} className="border-b border-neutral-50 last:border-0">
                             <td className="whitespace-nowrap py-1.5 pr-3">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-mono text-ink-800">{c.Name}</span>
+                                <span className="font-mono text-neutral-800">{c.Name}</span>
                                 {c.IsPrimaryKey && <Badge tone="petrol">PK</Badge>}
                               </div>
                             </td>
-                            <td className="whitespace-nowrap py-1.5 pr-3 font-mono text-ink-600">{c.Type}</td>
-                            <td className="whitespace-nowrap py-1.5 pr-3 text-ink-500">
+                            <td className="whitespace-nowrap py-1.5 pr-3 font-mono text-neutral-600">{c.Type}</td>
+                            <td className="whitespace-nowrap py-1.5 pr-3 text-neutral-500">
                               {c.Nullable ? "Yes" : "NOT NULL"}
                             </td>
-                            <td className="whitespace-nowrap py-1.5 font-mono text-ink-500">{c.Default || "—"}</td>
+                            <td className="whitespace-nowrap py-1.5 font-mono text-neutral-500">{c.Default || "—"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1082,21 +1082,21 @@ export default function NewMigration() {
                 )}
 
                 <div>
-                  <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-400">
+                  <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-400">
                     Sample data (up to 5 rows)
                   </p>
-                  {sampleRowsQuery.loading && <p className="text-sm text-ink-400">Loading sample…</p>}
+                  {sampleRowsQuery.loading && <p className="text-sm text-neutral-400">Loading sample…</p>}
                   {sampleRowsQuery.error && (
                     <RetryableError message={sampleRowsQuery.error} onRetry={sampleRowsQuery.retry} label="sample data" />
                   )}
                   {sampleRowsQuery.data && sampleRowsQuery.data.Rows.length === 0 && (
-                    <p className="text-sm text-ink-400">This table is empty.</p>
+                    <p className="text-sm text-neutral-400">This table is empty.</p>
                   )}
                   {sampleRowsQuery.data && sampleRowsQuery.data.Rows.length > 0 && (
                     <div className="overflow-x-auto">
                       <table aria-label="Sample rows" className="w-full text-xs">
                         <thead>
-                          <tr className="border-b border-ink-100 text-left text-ink-400">
+                          <tr className="border-b border-neutral-100 text-left text-neutral-400">
                             {sampleRowsQuery.data.Columns.map((col) => (
                               <th key={col} className="whitespace-nowrap py-1 pr-3 font-medium">
                                 {col}
@@ -1106,9 +1106,9 @@ export default function NewMigration() {
                         </thead>
                         <tbody>
                           {sampleRowsQuery.data.Rows.map((row, i) => (
-                            <tr key={i} className="border-b border-ink-50 last:border-0">
+                            <tr key={i} className="border-b border-neutral-50 last:border-0">
                               {row.map((cell, j) => (
-                                <td key={j} className="whitespace-nowrap py-1.5 pr-3 font-mono text-ink-600">
+                                <td key={j} className="whitespace-nowrap py-1.5 pr-3 font-mono text-neutral-600">
                                   {cell}
                                 </td>
                               ))}
@@ -1125,30 +1125,30 @@ export default function NewMigration() {
 
           <Card>
             <CardHeader>
-              <span className="text-sm font-medium text-ink-700">Preview</span>
+              <span className="text-sm font-medium text-neutral-700">Preview</span>
             </CardHeader>
             <CardBody>
-              {!ready && <p className="text-sm text-ink-400">Fill in the required fields to see a live preview.</p>}
-              {ready && previewLoading && !preview && <p className="text-sm text-ink-400">Generating preview…</p>}
-              {previewError && <p className="text-sm text-coral-500">{previewError}</p>}
+              {!ready && <p className="text-sm text-neutral-400">Fill in the required fields to see a live preview.</p>}
+              {ready && previewLoading && !preview && <p className="text-sm text-neutral-400">Generating preview…</p>}
+              {previewError && <p className="text-sm text-danger-600">{previewError}</p>}
 
               {preview && (
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center justify-between">
                     <Badge tone={strategyTone(preview.Strategy)}>{preview.Strategy}</Badge>
-                    <span className="font-mono text-xs text-ink-400">
+                    <span className="font-mono text-xs text-neutral-400">
                       ~{preview.EstimatedRows.toLocaleString()} row(s)
                     </span>
                   </div>
 
                   {preview.Statements.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-400">SQL</p>
+                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-400">SQL</p>
                       <div className="flex flex-col gap-1.5">
                         {preview.Statements.map((s, i) => (
                           <pre
                             key={i}
-                            className="overflow-x-auto rounded-md bg-ink-900 px-3 py-2 font-mono text-xs text-ink-50"
+                            className="overflow-x-auto rounded-md bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-50"
                           >
                             {s}
                           </pre>
@@ -1159,10 +1159,10 @@ export default function NewMigration() {
 
                   {preview.Warnings.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-coral-500">Warnings</p>
+                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-danger-600">Warnings</p>
                       <ul className="flex flex-col gap-1.5">
                         {preview.Warnings.map((w, i) => (
-                          <li key={i} className="rounded-md bg-coral-50 px-3 py-2 text-sm text-coral-600">
+                          <li key={i} className="rounded-md bg-danger-50 px-3 py-2 text-sm text-danger-600">
                             {w}
                           </li>
                         ))}
@@ -1172,10 +1172,10 @@ export default function NewMigration() {
 
                   {preview.Notes.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-400">Notes</p>
+                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-400">Notes</p>
                       <ul className="flex flex-col gap-1.5">
                         {preview.Notes.map((n, i) => (
-                          <li key={i} className="text-sm text-ink-600">
+                          <li key={i} className="text-sm text-neutral-600">
                             {n}
                           </li>
                         ))}
@@ -1192,8 +1192,8 @@ export default function NewMigration() {
                       automatically just because SHADOW_TABLE was
                       selected. */}
                   {preview.Strategy === "SHADOW_TABLE" && (
-                    <div className="border-t border-ink-100 pt-4">
-                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-400">
+                    <div className="border-t border-neutral-100 pt-4">
+                      <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-400">
                         Current write load
                       </p>
                       {!writeLoadEstimate && !checkingWriteLoad && (
@@ -1202,19 +1202,19 @@ export default function NewMigration() {
                         </Button>
                       )}
                       {checkingWriteLoad && (
-                        <p className="text-sm text-ink-400" aria-live="polite">
+                        <p className="text-sm text-neutral-400" aria-live="polite">
                           Measuring for 10 seconds…
                         </p>
                       )}
-                      {writeLoadError && <p className="text-sm text-coral-500">{writeLoadError}</p>}
+                      {writeLoadError && <p className="text-sm text-danger-600">{writeLoadError}</p>}
                       {writeLoadEstimate && (
                         <div className="flex flex-col gap-1.5">
-                          <p className="font-mono text-sm text-ink-700">
+                          <p className="font-mono text-sm text-neutral-700">
                             {formatBytes(writeLoadEstimate.bytesPerSecond)}/s across the whole database (sampled over{" "}
                             {writeLoadEstimate.sampleSeconds}s — not specific to this table)
                           </p>
                           {writeLoadEstimate.caution && (
-                            <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                            <p className="rounded-md bg-warn-50 px-3 py-2 text-xs text-warn-700">
                               This is a genuinely busy database right now. Under sustained write load like this, a
                               SHADOW_TABLE migration's replication catch-up can, in rare cases, never fully converge
                               — consider running during a quieter period, or watch the replication lag indicator

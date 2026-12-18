@@ -94,8 +94,8 @@ function SchemaGroup({
   }, [someSelected]);
 
   return (
-    <div className="rounded-lg border border-ink-100 p-3">
-      <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+    <div className="rounded-lg border border-neutral-100 p-3">
+      <label className="flex items-center gap-2 text-sm font-medium text-neutral-800">
         <input
           ref={checkboxRef}
           type="checkbox"
@@ -104,13 +104,13 @@ function SchemaGroup({
           aria-label={`Select all tables in ${schema.name}`}
         />
         {schema.name}
-        <span className="text-xs font-normal text-ink-400">
+        <span className="text-xs font-normal text-neutral-400">
           ({selectedCount}/{schema.tables.length} tables)
         </span>
       </label>
       <div className="mt-2 ml-6 flex flex-col gap-1">
         {schema.tables.map((table) => (
-          <label key={table} className="flex items-center gap-2 text-sm text-ink-600">
+          <label key={table} className="flex items-center gap-2 text-sm text-neutral-600">
             <input
               type="checkbox"
               checked={selected.has(tableKey(schema.name, table))}
@@ -119,7 +119,7 @@ function SchemaGroup({
             {table}
           </label>
         ))}
-        {schema.tables.length === 0 && <p className="text-xs text-ink-400">No tables in this schema.</p>}
+        {schema.tables.length === 0 && <p className="text-xs text-neutral-400">No tables in this schema.</p>}
       </div>
     </div>
   );

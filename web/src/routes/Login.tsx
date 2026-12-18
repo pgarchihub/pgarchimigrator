@@ -31,14 +31,14 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <div className="mb-1 font-mono text-xs tracking-widest text-petrol-600">pgArchiMigrator</div>
-          <h1 className="text-xl font-medium text-ink-800">Sign in to Migrator</h1>
+          <div className="mb-1 font-mono text-xs tracking-widest text-primary-600">pgArchiMigrator</div>
+          <h1 className="text-xl font-medium text-neutral-800">Sign in to Migrator</h1>
         </div>
         {sessionExpired && (
-          <div role="alert" className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-600">
+          <div role="alert" className="mb-4 rounded-md bg-warn-50 px-3 py-2 text-sm text-warn-600">
             Your session has expired. Please sign in again.
           </div>
         )}
@@ -62,7 +62,7 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
               />
               {error && (
-                <p role="alert" className="text-sm text-coral-500">
+                <p role="alert" className="text-sm text-danger-600">
                   {error}
                 </p>
               )}

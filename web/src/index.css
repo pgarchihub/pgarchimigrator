@@ -1,9 +1,10 @@
+@import "./archi-design/tokens.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   body {
-    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-family: var(--archi-font-sans);
   }
 }

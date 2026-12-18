@@ -7,11 +7,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: "bg-petrol-700 text-white hover:bg-petrol-800 focus-visible:ring-petrol-500",
+  primary: "bg-primary-700 text-on-primary hover:bg-primary-800 focus-visible:ring-primary-500",
   secondary:
-    "bg-white text-ink-700 border border-ink-200 hover:border-ink-300 hover:bg-ink-50 focus-visible:ring-petrol-500",
-  danger: "bg-coral-500 text-white hover:bg-coral-600 focus-visible:ring-coral-400",
-  ghost: "bg-transparent text-ink-600 hover:bg-ink-100 focus-visible:ring-petrol-500",
+    "bg-surface text-neutral-700 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-primary-500",
+  danger: "bg-danger-500 text-on-danger hover:bg-danger-600 focus-visible:ring-danger-400",
+  ghost: "bg-transparent text-neutral-600 hover:bg-neutral-100 focus-visible:ring-primary-500",
 };
 
 // buttonClasses is exported so non-<button> elements that need to LOOK

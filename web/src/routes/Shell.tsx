@@ -119,22 +119,22 @@ export function Shell({ children }: { children: ReactNode }) {
     // to exactly the viewport forces the flex children to divide that
     // FIXED space instead, which is what makes header/sidebar
     // genuinely stay put while only <main> scrolls internally.
-    <div className="flex h-screen flex-col overflow-hidden bg-ink-50">
+    <div className="flex h-screen flex-col overflow-hidden bg-neutral-50">
       {/* Visually hidden until focused (Tab from the very top of the
           page) — lets a keyboard user jump straight past the header's
           logo/nav/user-menu instead of tabbing through all of it on
           every single page. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-petrol-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-primary"
       >
         Skip to main content
       </a>
 
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-ink-200 bg-white px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-1.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-petrol-500">
-          <span className="font-mono text-sm font-semibold tracking-widest text-petrol-700">pgArchiMigrator</span>
-          <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-400">v2.2</span>
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 bg-surface px-4 sm:px-6">
+        <Link to="/" className="flex items-center gap-1.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+          <span className="font-mono text-sm font-semibold tracking-widest text-primary-700">pgArchiMigrator</span>
+          <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-neutral-400">v2.2</span>
         </Link>
 
         <div className="flex items-center gap-1 sm:gap-2">
@@ -144,7 +144,7 @@ export function Shell({ children }: { children: ReactNode }) {
             className={({ isActive }) =>
               [
                 "flex h-9 w-9 items-center justify-center rounded-md transition-colors",
-                isActive ? "bg-petrol-50 text-petrol-700" : "text-ink-400 hover:bg-ink-50 hover:text-ink-700",
+                isActive ? "bg-primary-50 text-primary-700" : "text-neutral-400 hover:bg-neutral-50 hover:text-neutral-700",
               ].join(" ")
             }
           >
@@ -159,15 +159,15 @@ export function Shell({ children }: { children: ReactNode }) {
                 onClick={() => setUserMenuOpen((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
-                className="flex items-center gap-2 rounded-md py-1.5 pl-2 pr-1.5 text-sm hover:bg-ink-50"
+                className="flex items-center gap-2 rounded-md py-1.5 pl-2 pr-1.5 text-sm hover:bg-neutral-50"
               >
                 <Badge tone="petrol">{user.role}</Badge>
                 {/* Hidden below sm: the role badge is enough identity on a
                     narrow phone header; the full email would either force
                     the header onto a second line or truncate unreadably. */}
-                <span className="hidden max-w-[14rem] truncate text-ink-600 sm:inline">{user.email}</span>
+                <span className="hidden max-w-[14rem] truncate text-neutral-600 sm:inline">{user.email}</span>
                 <ChevronDown
-                  className={`h-4 w-4 text-ink-400 transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 text-neutral-400 transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
                 />
               </button>
@@ -175,25 +175,25 @@ export function Shell({ children }: { children: ReactNode }) {
               {userMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-lg border border-ink-200 bg-white py-1 shadow-lg"
+                  className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-lg border border-neutral-200 bg-surface py-1 shadow-lg"
                 >
-                  <div className="border-b border-ink-100 px-3 py-2 sm:hidden">
-                    <p className="truncate text-sm text-ink-700">{user.email}</p>
+                  <div className="border-b border-neutral-100 px-3 py-2 sm:hidden">
+                    <p className="truncate text-sm text-neutral-700">{user.email}</p>
                   </div>
                   <button
                     role="menuitem"
                     type="button"
                     onClick={handleSwitchUser}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-ink-600 hover:bg-ink-50"
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-50"
                   >
-                    <ArrowRightLeft className="h-4 w-4 text-ink-400" aria-hidden="true" />
+                    <ArrowRightLeft className="h-4 w-4 text-neutral-400" aria-hidden="true" />
                     Switch user
                   </button>
                   <button
                     role="menuitem"
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-coral-600 hover:bg-coral-50"
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-danger-600 hover:bg-danger-50"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     Sign out
@@ -209,17 +209,17 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav
           aria-label="Main navigation"
           className={[
-            "flex shrink-0 flex-col overflow-y-auto border-r border-ink-200 bg-white transition-[width] duration-150",
+            "flex shrink-0 flex-col overflow-y-auto border-r border-neutral-200 bg-surface transition-[width] duration-150",
             collapsed ? "w-14" : "w-60",
           ].join(" ")}
         >
-          <div className="border-b border-ink-100 p-2">
+          <div className="border-b border-neutral-100 p-2">
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               className={[
-                "flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-ink-400 hover:bg-ink-50 hover:text-ink-700",
+                "flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-400 hover:bg-neutral-50 hover:text-neutral-700",
                 collapsed ? "justify-center" : "",
               ].join(" ")}
             >
@@ -246,7 +246,7 @@ export function Shell({ children }: { children: ReactNode }) {
                       [
                         "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
                         collapsed ? "justify-center" : "",
-                        isActive ? "bg-petrol-50 text-petrol-800" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800",
+                        isActive ? "bg-primary-50 text-primary-800" : "text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800",
                       ].join(" ")
                     }
                   >

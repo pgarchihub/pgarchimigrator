@@ -23,5 +23,5 @@ export function VersionBadge() {
   }, []);
 
   if (!version) return null;
-  return <p className="mt-6 text-center font-mono text-xs text-ink-300">{version}</p>;
+  return <p className="mt-6 text-center font-mono text-xs text-neutral-400">{version}</p>;
 }

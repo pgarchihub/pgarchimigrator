@@ -1,0 +1,195 @@
+/*
+ * Archi Design v1 — tokens.
+ *
+ * Products use these names, never colour values. The family theme on an
+ * ancestor element decides what they look like:
+ *
+ *   <html data-family="pgarchihub">      light, petrol, IBM Plex
+ *   <html data-family="archiorbitlabs">  dark, teal, Inter
+ *
+ * Ramps run from 50 to 950. 50 is always closest to the page and 950
+ * farthest from it, in light and in dark themes alike: "text-neutral-700 on
+ * bg-neutral-50" reads well in both. Values are RGB channels, so that
+ * Tailwind can add opacity: rgb(var(--archi-primary-500) / 0.4).
+ *
+ * Meaning of the ramps, the same in every product:
+ *   primary  the product's own colour: main button, links, selection
+ *   neutral  text, borders, quiet surfaces
+ *   ok       done, healthy, verified
+ *   warn     running, waiting, needs attention
+ *   danger   failed, critical, cannot be undone; never decoration
+ *
+ * Text uses stop 600 or farther (400 for muted neutral text). Borders of
+ * inputs and buttons use neutral-400; 100 to 300 are for dividers. test/contrast
+ * checks every pair that the standard allows.
+ */
+
+:root,
+[data-family="pgarchihub"] {
+  color-scheme: light;
+
+  --archi-primary-50: 238 245 244;
+  --archi-primary-100: 211 230 227;
+  --archi-primary-200: 167 205 200;
+  --archi-primary-300: 123 179 172;
+  --archi-primary-400: 79 154 144;
+  --archi-primary-500: 47 125 115;
+  --archi-primary-600: 34 100 92;
+  --archi-primary-700: 26 76 70;
+  --archi-primary-800: 18 52 48;
+  --archi-primary-900: 11 32 29;
+  --archi-primary-950: 6 19 18;
+
+  --archi-neutral-50: 244 245 245;
+  --archi-neutral-100: 227 229 229;
+  --archi-neutral-200: 195 200 200;
+  --archi-neutral-300: 155 163 163;
+  --archi-neutral-400: 101 112 112;
+  --archi-neutral-500: 82 92 92;
+  --archi-neutral-600: 61 70 70;
+  --archi-neutral-700: 45 53 53;
+  --archi-neutral-800: 30 36 36;
+  --archi-neutral-900: 19 23 23;
+  --archi-neutral-950: 10 13 13;
+
+  --archi-ok-50: 238 245 244;
+  --archi-ok-100: 211 230 227;
+  --archi-ok-200: 167 205 200;
+  --archi-ok-300: 123 179 172;
+  --archi-ok-400: 79 154 144;
+  --archi-ok-500: 47 125 115;
+  --archi-ok-600: 34 100 92;
+  --archi-ok-700: 26 76 70;
+  --archi-ok-800: 18 52 48;
+  --archi-ok-900: 11 32 29;
+  --archi-ok-950: 6 19 18;
+
+  --archi-warn-50: 253 246 233;
+  --archi-warn-100: 249 230 191;
+  --archi-warn-200: 242 202 122;
+  --archi-warn-300: 232 171 63;
+  --archi-warn-400: 212 144 31;
+  --archi-warn-500: 179 118 15;
+  --archi-warn-600: 140 92 12;
+  --archi-warn-700: 107 70 10;
+  --archi-warn-800: 77 50 7;
+  --archi-warn-900: 46 30 4;
+  --archi-warn-950: 26 17 2;
+
+  --archi-danger-50: 253 238 236;
+  --archi-danger-100: 249 210 204;
+  --archi-danger-200: 242 169 156;
+  --archi-danger-300: 232 122 99;
+  --archi-danger-400: 216 82 58;
+  --archi-danger-500: 181 60 38;
+  --archi-danger-600: 143 46 28;
+  --archi-danger-700: 110 35 22;
+  --archi-danger-800: 79 25 16;
+  --archi-danger-900: 50 16 9;
+  --archi-danger-950: 28 9 5;
+
+  --archi-page: 247 249 249;
+  --archi-surface: 255 255 255;
+  --archi-on-primary: 255 255 255;
+  --archi-on-danger: 255 255 255;
+
+  --archi-font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --archi-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+[data-family="archiorbitlabs"] {
+  color-scheme: dark;
+
+  --archi-primary-50: 8 42 42;
+  --archi-primary-100: 13 58 56;
+  --archi-primary-200: 17 94 89;
+  --archi-primary-300: 15 118 110;
+  --archi-primary-400: 13 148 136;
+  --archi-primary-500: 20 184 166;
+  --archi-primary-600: 45 212 191;
+  --archi-primary-700: 94 234 212;
+  --archi-primary-800: 153 246 228;
+  --archi-primary-900: 204 251 241;
+  --archi-primary-950: 240 253 250;
+
+  --archi-neutral-50: 11 25 39;
+  --archi-neutral-100: 17 32 47;
+  --archi-neutral-200: 29 49 69;
+  --archi-neutral-300: 43 65 88;
+  --archi-neutral-400: 129 147 166;
+  --archi-neutral-500: 156 175 192;
+  --archi-neutral-600: 180 196 210;
+  --archi-neutral-700: 203 216 227;
+  --archi-neutral-800: 219 231 245;
+  --archi-neutral-900: 237 243 249;
+  --archi-neutral-950: 248 251 253;
+
+  --archi-ok-50: 8 42 42;
+  --archi-ok-100: 13 58 56;
+  --archi-ok-200: 17 94 89;
+  --archi-ok-300: 15 118 110;
+  --archi-ok-400: 13 148 136;
+  --archi-ok-500: 20 184 166;
+  --archi-ok-600: 45 212 191;
+  --archi-ok-700: 94 234 212;
+  --archi-ok-800: 153 246 228;
+  --archi-ok-900: 204 251 241;
+  --archi-ok-950: 240 253 250;
+
+  --archi-warn-50: 42 31 8;
+  --archi-warn-100: 58 43 13;
+  --archi-warn-200: 92 66 16;
+  --archi-warn-300: 138 98 20;
+  --archi-warn-400: 183 129 26;
+  --archi-warn-500: 245 158 11;
+  --archi-warn-600: 251 191 36;
+  --archi-warn-700: 252 211 77;
+  --archi-warn-800: 253 230 138;
+  --archi-warn-900: 254 243 199;
+  --archi-warn-950: 255 251 235;
+
+  --archi-danger-50: 45 15 15;
+  --archi-danger-100: 63 17 17;
+  --archi-danger-200: 107 29 29;
+  --archi-danger-300: 153 27 27;
+  --archi-danger-400: 220 38 38;
+  --archi-danger-500: 239 68 68;
+  --archi-danger-600: 248 113 113;
+  --archi-danger-700: 252 165 165;
+  --archi-danger-800: 254 202 202;
+  --archi-danger-900: 254 226 226;
+  --archi-danger-950: 254 242 242;
+
+  --archi-page: 7 17 31;
+  --archi-surface: 11 25 39;
+  --archi-on-primary: 3 21 22;
+  --archi-on-danger: 3 21 22;
+
+  --archi-font-sans: Inter, system-ui, sans-serif;
+  --archi-font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* The same for every family. */
+:root {
+  --archi-radius-sm: 6px;
+  --archi-radius: 8px;
+  --archi-radius-lg: 12px;
+  --archi-space: 4px; /* every gap is a multiple */
+  --archi-text-xs: 12px;
+  --archi-text-sm: 13px;
+  --archi-text-base: 14px;
+  --archi-text-lg: 16px;
+  --archi-text-xl: 20px;
+  --archi-text-2xl: 24px;
+}
+
+[data-family] {
+  background: rgb(var(--archi-page));
+  color: rgb(var(--archi-neutral-800));
+  font-family: var(--archi-font-sans);
+}
+
+[data-family] :focus-visible {
+  outline: 2px solid rgb(var(--archi-primary-500));
+  outline-offset: 2px;
+}
