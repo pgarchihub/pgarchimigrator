@@ -27,6 +27,9 @@ A database migration now moves the complete database and finishes the move.
   do. If you ran database migrations with an earlier version and others can
   sign in, change the passwords of those database users.
 
+- Built with Go 1.26.12, which fixes vulnerabilities in `net/http` and
+  `crypto/x509` of Go 1.26.6.
+
 ## Fixed
 
 - A failed database migration left its replication slot on the source, which

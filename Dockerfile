@@ -26,12 +26,12 @@ RUN npm run build
 # with "requires go >= 1.25.0 (running go 1.22.x; GOTOOLCHAIN=local)" — the
 # official Docker Go images set GOTOOLCHAIN=local, so they will NOT
 # auto-download a newer toolchain the way a developer's local `go` command
-# might. The patch-level pin here (1.26.6, not just 1.26) matters beyond
+# might. The patch-level pin here (1.26.12, not just 1.26) matters beyond
 # just pgx's own minimum — see go.mod's own comment on why: govulncheck's
 # CI job scans the exact stdlib version this resolves to, and go1.26.0
-# itself carries known CVEs that 1.26.6 patches. Keep this in sync with
+# itself carries known CVEs that 1.26.12 patches. Keep this in sync with
 # go.mod's `go` directive whenever either changes.
-FROM golang:1.26.6 AS build
+FROM golang:1.26.12 AS build
 
 # VERSION is injected into the binary via -ldflags below (see
 # internal/version's doc comment for the full reasoning) — passed at
