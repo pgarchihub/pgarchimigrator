@@ -47,6 +47,19 @@ A database migration now moves the complete database and finishes the move.
 - The Helm chart uses `/readyz`: the pod is not ready while its database does
   not answer.
 
+## Also in this release
+
+2.1.1 was never published; its installation fixes come with 2.2.0:
+
+- The one-line install commands work. Releases carry packages for Linux
+  (x64, arm64), macOS (Apple Silicon) and Windows (x64), with
+  `checksums.sha256`.
+- The Linux package is a static binary, so it also runs on Alpine.
+- `pgarchimigrator version` in the Docker image reports the release.
+- The Helm chart pulls an image tag that exists.
+- `PGARCHIMIGRATOR_DOWNLOAD_BASE` lets the install scripts download from an
+  internal mirror.
+
 ## Limits
 
 See [Moving a database](docs/DATABASE_MIGRATION.md): no copying back after
